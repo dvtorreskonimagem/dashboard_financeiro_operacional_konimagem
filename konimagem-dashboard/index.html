@@ -2981,6 +2981,41 @@ html.ui2 #capaHero{margin-top:4px}
     <div id="cliCorpo"></div>
   </div>
 
+  <!-- BUDGET 2027 -->
+  <div class="page" id="pg-budget">
+    <style>
+      #pg-budget .tbl-wrap{border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+      #pg-budget td,#pg-budget th{text-align:left}
+      #pg-budget .bud-wrap{max-height:640px;overflow:auto}
+      #pg-budget .bud-t{font-size:12px;border-collapse:separate;border-spacing:0}
+      #pg-budget .bud-t td,#pg-budget .bud-t th{padding:5px 7px;white-space:nowrap}
+      #pg-budget .bud-t thead th{position:sticky;top:0;z-index:3;background:var(--panel)}
+      #pg-budget .bud-sticky{position:sticky;left:0;z-index:2;background:var(--panel)}
+      #pg-budget .bud-t thead th.bud-sticky{z-index:4}
+      #pg-budget .bud-grp td{background:var(--line2);font-weight:800;color:var(--navy);font-size:11.5px;letter-spacing:.4px;text-transform:uppercase}
+      #pg-budget .bud-sub td,#pg-budget .bud-tot td{font-weight:800;background:var(--line2)}
+      #pg-budget .bud-tot td{border-top:2px solid var(--navy)}
+      #pg-budget input[type=number],#pg-budget input[type=text],#pg-budget select{font-family:inherit;font-size:12px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:inherit}
+      #pg-budget .kpi .sub{font-size:11.5px;color:var(--ink3);margin-top:4px}
+      #pg-budget details.cli-det{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:10px}
+      #pg-budget details.cli-det>summary{cursor:pointer;padding:13px 16px;font-weight:700;color:var(--navy);font-size:14px;list-style:none}
+      #pg-budget details.cli-det>summary::before{content:'▸';display:inline-block;margin-right:9px;transition:transform .15s}
+      #pg-budget details.cli-det[open]>summary::before{transform:rotate(90deg)}
+      #pg-budget .cli-det-b{padding:0 14px 14px}
+      @media print{#pg-budget .bud-wrap{max-height:none;overflow:visible}}
+    </style>
+    <div class="op-hero ex-hero">
+      <div class="op-hero-txt">
+        <div class="op-eyebrow">KONIMAGEM · DASHBOARD TI</div>
+        <h2>Budget 2027</h2>
+        <p id="budHint">Orçamento de fornecedores para 2027</p>
+      </div>
+      <div class="op-badges"><button class="mini-btn" onclick="budExportar()" data-html2canvas-ignore="true">⬇ Exportar Excel</button>
+        <button class="mini-btn" onclick="window.print()" data-html2canvas-ignore="true">🖨 Imprimir</button></div>
+    </div>
+    <div id="budCorpo"></div>
+  </div>
+
   <!-- CONTRATOS -->
   <div class="page" id="pg-contratos">
     <div class="op-hero ex-hero">
@@ -3605,6 +3640,7 @@ let FORN_CONTRATOS = [];
 let CHANGE_LOG = []; // histórico de alterações que mudaram totais: [{ts,pg,user,txt}]
 let PONTOS_ACEITOS = {}; // lançamentos já conferidos contra a planilha Excel: {'ano|mes|cliente|natureza':{rb,c}}
 let AGFA_ACEITAS = {}; // divergências AGFA lançado×base já conferidas pelo usuário: {'cliente|ano|mes':{lanc,base}}
+let BUDGET_CFG = {}; // Budget 2027: premissas e ajustes
 let METAS_ORC = {}; // metas por ano: {'2026':{rb:number,custo:number}}
 let AGFA_CONTRATOS = {
   "FEMME||SMA":{cliente:"FEMME",servico:"SMA",tipo:"OPEX",mesInicio:2,anoInicio:2024,parcelaTotal:60},
@@ -3715,7 +3751,7 @@ function atualizarIndicadorSync(){
 }
 function aplicarEstadoCore(s){
   if(!s) return;
-  MANUAL=s.manual||[]; RATEIOS=s.rateios||[]; RATEIO_LANC=s.ratLanc||[]; EXAME_LANC=s.exameLanc||[]; if(s.franquiaCiclo) FRANQUIA_CICLO=s.franquiaCiclo; if(s.agfaContratos) AGFA_CONTRATOS=s.agfaContratos; if(Array.isArray(s.fornContratos)) FORN_CONTRATOS=s.fornContratos; if(s.metasOrc&&typeof s.metasOrc==='object'&&!Array.isArray(s.metasOrc)) METAS_ORC=s.metasOrc; PONTOS_ACEITOS=(s.pontosAceitos&&typeof s.pontosAceitos==='object'&&!Array.isArray(s.pontosAceitos))?s.pontosAceitos:{}; AGFA_ACEITAS=(s.agfaAceitas&&typeof s.agfaAceitas==='object'&&!Array.isArray(s.agfaAceitas))?s.agfaAceitas:{}; if(Array.isArray(s.logAlt)) CHANGE_LOG=s.logAlt; LAST_EXPORT=s.lastExport||null;
+  MANUAL=s.manual||[]; RATEIOS=s.rateios||[]; RATEIO_LANC=s.ratLanc||[]; EXAME_LANC=s.exameLanc||[]; if(s.franquiaCiclo) FRANQUIA_CICLO=s.franquiaCiclo; if(s.agfaContratos) AGFA_CONTRATOS=s.agfaContratos; if(Array.isArray(s.fornContratos)) FORN_CONTRATOS=s.fornContratos; if(s.metasOrc&&typeof s.metasOrc==='object'&&!Array.isArray(s.metasOrc)) METAS_ORC=s.metasOrc; if(s.budgetCfg&&typeof s.budgetCfg==='object'&&!Array.isArray(s.budgetCfg)) BUDGET_CFG=s.budgetCfg; PONTOS_ACEITOS=(s.pontosAceitos&&typeof s.pontosAceitos==='object'&&!Array.isArray(s.pontosAceitos))?s.pontosAceitos:{}; AGFA_ACEITAS=(s.agfaAceitas&&typeof s.agfaAceitas==='object'&&!Array.isArray(s.agfaAceitas))?s.agfaAceitas:{}; if(Array.isArray(s.logAlt)) CHANGE_LOG=s.logAlt; LAST_EXPORT=s.lastExport||null;
   // Correção pedida (out/2026): o rateio 55PBX de JAN/2026 (R$ 259,60) não bate com a planilha oficial (cerca de R$ 173) —
   // o valor oficial já está na base, então este lançamento específico é descartado (por id) onde quer que o estado venha
   // (arquivo, navegador ou backup restaurado).
@@ -3751,7 +3787,7 @@ function aplicarEstadoEquinix(s){
 // que os dois nunca fiquem dessincronizados (se um campo novo for adicionado no futuro, adicionar
 // aqui já cobre persistência E backup de uma vez só).
 function montarBlobCompleto(){
-  return {base:BASE_ORIG===DATA.rows?null:BASE_ORIG, manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, comentMes:COMENT_MES, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, agfaLanc:AGFA_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA, equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF};
+  return {base:BASE_ORIG===DATA.rows?null:BASE_ORIG, manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, comentMes:COMENT_MES, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, agfaLanc:AGFA_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA, equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF};
 }
 /* ---------- SALVAR ARQUIVO (Backup, CSV, Excel...) ---------- */
 // Quando esta página está publicada como Claude Artifact, downloads "diretos" (clique sintético
@@ -3840,7 +3876,7 @@ let _sharedLast={}, _sharedReady={}, _sharedTimer=null, _sharedBusy=false, _shar
 function _canon(o){ try{ return JSON.stringify(o,(k,v)=>(v&&typeof v==='object'&&!Array.isArray(v))?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v); }catch(e){ return ''; } }
 function _sharedDocs(){
   return {
-    'state/core':{manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA},
+    'state/core':{manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA},
     'state/agfa':{agfaLanc:AGFA_LANC},
     'state/equinix':{equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF}
   };
@@ -4400,7 +4436,7 @@ const MESES=['01 - JAN','02 - FEV','03 - MAR','04 - ABR','05 - MAI','06 - JUN','
    Para trocar as senhas ou os perfis, edite o objeto ROLES abaixo. */
 const ROLES={
   admin:     { label:'Administrador', senha:'koni2026admin',     pages:null, canEdit:true },
-  gerencia:  { label:'Gerência',      senha:'koni2026gerencia',  pages:['capa','exec','rent','dre','matriz','forn','franq','agfa','equinix','contratos','vidacontrato','comp','insights','dados','cliente'], canEdit:false },
+  gerencia:  { label:'Gerência',      senha:'koni2026gerencia',  pages:['capa','exec','rent','dre','matriz','forn','franq','agfa','equinix','contratos','vidacontrato','comp','insights','dados','cliente','budget'], canEdit:false },
   comercial: { label:'Comercial',     senha:'koni2026comercial', pages:['capa','exec','franq','contratos','vidacontrato','alerta','comp','insights'], canEdit:false },
 };
 const SESSION_KEY='koni_dashboard_session';
@@ -4647,7 +4683,7 @@ function buildClienteOptions(sel=''){
 // despMes), Rateios (ratLancAno/ratLancMes na aba Lançar, histórico completo na Consolidado) e
 // Comparação (compAnoA/compAnoB/compTipo). Nas outras 12 páginas o filtro do topo continua
 // funcionando normalmente (todas usam filtered()/FILT de verdade).
-const PAGINAS_SEM_FILTRO_TOPO=['cliente','checklist','despesas','rateios','comp','resumorat','alerta','capa','vidacontrato'];
+const PAGINAS_SEM_FILTRO_TOPO=['budget','cliente','checklist','despesas','rateios','comp','resumorat','alerta','capa','vidacontrato'];
 // Páginas onde só uma parte do filtro do topo se aplica de verdade — ex: AGFA usa Ano (pra
 // escolher o ano do dashboard/gráfico), mas Mês/Cliente/Tipo/Cidade-UF/Resp.Comercial não têm
 // efeito nenhum ali (os lançamentos de AGFA não têm esses campos — mostra o ano inteiro, todos os
@@ -4738,12 +4774,13 @@ function clearFilters(){ FILT={ano:anosDisponiveis()[0]||FILT.ano,mes:'',cliente
 /* ============================================================
    NAV
    ============================================================ */
-const PAGES=[['capa','Visão Operacional'],['exec','Visão Executiva'],['rent','Rentabilidade'],['dre','DRE Gerencial'],['comp','Comparação'],['insights','Insights'],['alerta','Alertas'],['matriz','Matriz Cli×Forn'],['contratos','Contratos'],['vidacontrato','Vida do Contrato'],['franq','Franquia de Exames'],['lanc','Faturamento'],['rateios','Rateios'],['resumorat','Resumo Rateio'],['despesas','Despesas'],['agfa','AGFA'],['equinix','Equinix'],['forn','Visão Fornecedores'],['checklist','Checklist Mensal'],['dados','Dados'],['cliente','Dados por cliente']];
-const NAV_GROUPS=[['ACOMPANHAR',['capa','exec','alerta']],['LANÇAR',['lanc','rateios','despesas','agfa','equinix','forn']],['CONFERIR',['checklist','dados']],['ANALISAR',['cliente','rent','dre','comp','matriz','insights']],['CONTRATOS & FRANQUIA',['contratos','vidacontrato','franq']]];
+const PAGES=[['capa','Visão Operacional'],['exec','Visão Executiva'],['rent','Rentabilidade'],['dre','DRE Gerencial'],['comp','Comparação'],['insights','Insights'],['alerta','Alertas'],['matriz','Matriz Cli×Forn'],['contratos','Contratos'],['vidacontrato','Vida do Contrato'],['franq','Franquia de Exames'],['lanc','Faturamento'],['rateios','Rateios'],['resumorat','Resumo Rateio'],['despesas','Despesas'],['agfa','AGFA'],['equinix','Equinix'],['forn','Visão Fornecedores'],['checklist','Checklist Mensal'],['dados','Dados'],['cliente','Dados por cliente'],['budget','Budget 2027']];
+const NAV_GROUPS=[['ACOMPANHAR',['capa','exec','alerta']],['LANÇAR',['lanc','rateios','despesas','agfa','equinix','forn']],['CONFERIR',['checklist','dados']],['ANALISAR',['budget','cliente','rent','dre','comp','matriz','insights']],['CONTRATOS & FRANQUIA',['contratos','vidacontrato','franq']]];
 const NAV_FECHADOS_PADRAO=['ANALISAR','CONTRATOS & FRANQUIA'];
 function navFechadosLer(){ try{ const j=localStorage.getItem('koni_nav_fechados'); if(j) return JSON.parse(j); }catch(e){} return NAV_FECHADOS_PADRAO.slice(); }
 function navToggle(label){ const f=navFechadosLer(); const i=f.indexOf(label); if(i>=0) f.splice(i,1); else f.push(label); try{ localStorage.setItem('koni_nav_fechados',JSON.stringify(f)); }catch(e){} buildNav(); }
 const NAV_ICONS={
+  budget:'<rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><polyline points="7 17 11 13 14 15 17 11"/>',
   exec:'<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>',
   rent:'<polyline points="3 17 9 11 13 15 21 6"/><polyline points="15 6 21 6 21 12"/>',
   dre:'<path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="8" y1="9" x2="11" y2="9"/>',
@@ -5078,6 +5115,7 @@ function render(){
     if(curPage==='despesas') renderDespesas();
     if(curPage==='checklist') renderChecklistAtivo();
     if(curPage==='cliente') renderCliente();
+    if(curPage==='budget') renderBudget();
   } catch(e) {
     console.error('[render() erro em '+curPage+']', e);
     const pg = document.getElementById('pg-'+curPage);
@@ -8119,6 +8157,234 @@ function cliDeckHtml(o){
   }.toString()+')()';
   return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+E(o.projeto+' — '+o.cliente)+'</title><style>'+css+'</style></head><body><div class="bar"><b>'+E(o.projeto)+' · '+E(o.cliente)+'</b><button onclick="togglePres()">▶ Apresentar (P)</button><button onclick="print()">⬇ Salvar PDF / Imprimir</button></div>'+
     S.map(s=>'<div class="wrap"><div class="slide">'+s+'</div></div>').join('')+'<script>'+js+'<\/script></body></html>';
+}
+
+/* ================= BUDGET 2027 ================= */
+const BUD_ANO=2027, BUD_ANO0=2026, BUD_IOF=1.1111;
+const BUD_MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function budEnsure(){ if(!BUDGET_CFG||typeof BUDGET_CFG!=='object'||Array.isArray(BUDGET_CFG)) BUDGET_CFG={}; if(!BUDGET_CFG.linhas||typeof BUDGET_CFG.linhas!=='object') BUDGET_CFG.linhas={}; if(!Array.isArray(BUDGET_CFG.novos)) BUDGET_CFG.novos=[]; return BUDGET_CFG; }
+function budCfg(){
+  const c=budEnsure(); const pt=(typeof COTACAO_DOLAR_AGFA==='number'&&COTACAO_DOLAR_AGFA>0)?COTACAO_DOLAR_AGFA:5.5;
+  return Object.assign({reaj:4.5,mesReaj:1,dolar:pt,reajAgfa:0,ultMes:0,capex:true,estrutura:true,reajFolha:5,reajGerais:4.5},c);
+}
+function budFam(k){ k=String(k); return (k==='AGFA-OPEX'||k==='AGFA-CAPEX')?k:k.split(' - ')[0]; }
+function budReal(ano){
+  const f={}; ROWS.forEach(r=>{ if(r.ano!==ano||r.natureza!=='RECEITA'||r.segmento!=='CLIENTE'||!r.sup) return; const m=r.mesNum-1;
+    Object.keys(r.sup).forEach(k=>{ const v=+r.sup[k]||0; if(!v) return; const fk=budFam(k); (f[fk]=f[fk]||Array(12).fill(0))[m]+=v; }); });
+  return f;
+}
+function budRealEstrutura(ano){
+  const fo=Array(12).fill(0), ge=Array(12).fill(0);
+  ROWS.forEach(r=>{ if(r.ano!==ano||r.segmento!=='ESTRUTURA') return; const m=r.mesNum-1; fo[m]+=+r.despFolha||0; ge[m]+=+r.despGerais||0; });
+  return {fo,ge};
+}
+function budUltMes(real){ let u=0; for(let m=0;m<12;m++){ let s=0; Object.keys(real).forEach(k=>s+=real[k][m]); if(s>0) u=m+1; } return u||11; }
+/* Serviços AGFA: último lançamento de cada cliente/serviço define valor (US$) e em que parcela está */
+function budAgfaServicos(ult,cfg){
+  const last={}; (AGFA_LANC||[]).slice().sort((a,b)=>(a.ano*12+a.mesNum)-(b.ano*12+b.mesNum)).forEach(l=>{ last[l.cliente+'||'+l.servico+'||'+l.tipo]=l; });
+  return Object.values(last).map(l=>{
+    const k0=l.ano*12+l.mesNum-1; let pa=l.parcelaAtual, pt=l.parcelaTotal;
+    if(pa==null||pt==null){ const x=Object.values(AGFA_CONTRATOS||{}).find(c=>c.cliente===l.cliente&&c.servico===l.servico); if(x){ pt=x.parcelaTotal; try{ pa=agfaParcelaAtual(x).parcelaAtual; }catch(e){} } }
+    const o={cliente:l.cliente,servico:l.servico,tipo:l.tipo,valor:+l.valor||0,k0,pa:pa==null?null:+pa,pt:pt==null?null:+pt,ultComp:String(l.mesNum).padStart(2,'0')+'/'+l.ano,key:l.cliente+'||'+l.servico+'||'+l.tipo};
+    const fim=(o.pa!=null&&o.pt!=null)?o.k0+(o.pt-o.pa):null; const Kult=BUD_ANO0*12+(ult||11)-1;
+    o.encerrado=!!(typeof CONTRATOS_ENCERRADOS==='object'&&CONTRATOS_ENCERRADOS&&CONTRATOS_ENCERRADOS[l.cliente]);
+    o.stale=!!(fim!=null&&fim>Kult&&o.k0<Kult-1);
+    o.excPadrao=(o.encerrado&&o.k0<Kult)||o.stale; const ov=cfg&&cfg.agfaIncl?cfg.agfaIncl[o.key]:undefined;
+    o.excl=(ov===true)?false:(ov===false?true:o.excPadrao); o.manual=(ov!==undefined);
+    return o;
+  });
+}
+function budAgfaAtivo(s,K){ if(s.excl) return false; if(K<=s.k0) return false; if(s.pa==null||s.pt==null) return true; const p=s.pa+(K-s.k0); return p<=s.pt; }
+function budAgfaFim(s){ if(s.pa==null||s.pt==null) return null; return s.k0+(s.pt-s.pa); }
+function budKMM(K){ return String((K%12)+1).padStart(2,'0')+'/'+Math.floor(K/12); }
+function budModelo(cfgIn,opt){
+  opt=opt||{}; const cfg=cfgIn||budCfg(); const real=budReal(BUD_ANO0); const ult=(cfg.ultMes>0?cfg.ultMes:budUltMes(real));
+  const ags=budAgfaServicos(ult,cfg); const inativos=(typeof FORNECEDORES_INATIVOS==='object'&&FORNECEDORES_INATIVOS)||{};
+  const sr=opt.semReaj?0:1; const linhas=[];
+  const keys=new Set(Object.keys(real)); keys.add('AGFA-OPEX'); keys.add('AGFA-CAPEX');
+  const ult3f=a=>{ let s=0,n=0; for(let i=Math.max(0,ult-3);i<ult;i++){ s+=a[i]; n++; } return n?s/n:0; };
+  keys.forEach(key=>{
+    const r26=real[key]||Array(12).fill(0); const grupo=key==='AGFA-OPEX'?'AGFA OPEX':key==='AGFA-CAPEX'?'AGFA CAPEX':key==='EQUINIX'?'EQUINIX':'DEMAIS';
+    const sv=cfg.linhas[key]||{}; const ag=grupo.startsWith('AGFA');
+    const rec=ult3f(r26); let medAno=0; for(let i=0;i<ult;i++) medAno+=r26[i]; medAno=ult?medAno/ult:0;
+    const modoAuto=ag?'contrato':((inativos[key]||rec<=0)?'zero':'rec'); const modo=sv.modo||modoAuto;
+    let base=0; if(modo==='rec') base=rec; else if(modo==='ano') base=medAno; else if(modo==='man') base=+sv.base||0;
+    const reaj=sr*(sv.reaj!=null?+sv.reaj:(grupo==='AGFA OPEX'?cfg.reajAgfa:(grupo==='AGFA CAPEX'?0:cfg.reaj)));
+    const mesReaj=sv.mesReaj!=null?+sv.mesReaj:(ag?1:cfg.mesReaj); const ini=sv.ini!=null?+sv.ini:1, fim=sv.fim!=null?+sv.fim:12;
+    const m27=Array(12).fill(0), e26=Array(12).fill(0);
+    for(let m=0;m<12;m++){
+      if(modo==='contrato'){
+        const tp=grupo==='AGFA CAPEX'?'CAPEX':'OPEX';
+        ags.filter(s=>s.tipo===tp).forEach(s=>{ if(budAgfaAtivo(s,BUD_ANO*12+m)) m27[m]+=s.valor*(1+reaj/100)*BUD_IOF*cfg.dolar; if(m>=ult&&budAgfaAtivo(s,BUD_ANO0*12+m)) e26[m]+=s.valor*BUD_IOF*(typeof COTACAO_DOLAR_AGFA==='number'?COTACAO_DOLAR_AGFA:cfg.dolar); });
+      } else {
+        if(m+1>=ini&&m+1<=fim) m27[m]=base*((m+1>=mesReaj)?(1+reaj/100):1);
+        if(m>=ult) e26[m]=(modo==='zero')?0:(grupo==='AGFA CAPEX'?0:rec);
+      }
+    }
+    let r26t=0; for(let i=0;i<ult;i++) r26t+=r26[i]; let e26t=0; for(let i=ult;i<12;i++) e26t+=e26[i];
+    const m26=r26.map((v,i)=>i<ult?v:e26[i]);
+    linhas.push({key,nome:key,grupo,capex:grupo==='AGFA CAPEX',modo,modoAuto,base,rec,medAno,reaj:sv.reaj!=null?+sv.reaj:(grupo==='AGFA OPEX'?cfg.reajAgfa:(grupo==='AGFA CAPEX'?0:cfg.reaj)),reajPadrao:sv.reaj==null,mesReaj,ini,fim,obs:sv.obs||'',inativo:!!inativos[key],
+      r26,m26,real26:r26t,est26:e26t,proj26:r26t+e26t,m27,tot27:m27.reduce((a,b)=>a+b,0),editavel:!ag});
+  });
+  (cfg.novos||[]).forEach(n=>{ const v=+n.valor||0, ini=+n.ini||1, fim=+n.fim||12; const m27=Array(12).fill(0); for(let m=0;m<12;m++) if(m+1>=ini&&m+1<=fim) m27[m]=v;
+    linhas.push({key:'novo:'+n.id,nome:n.nome||'(sem nome)',grupo:'NOVOS',capex:n.tipo==='CAPEX',modo:'novo',base:v,rec:0,medAno:0,reaj:0,mesReaj:1,ini,fim,obs:n.obs||'',r26:Array(12).fill(0),m26:Array(12).fill(0),real26:0,est26:0,proj26:0,m27,tot27:m27.reduce((a,b)=>a+b,0),editavel:false,novoId:n.id,tipoNovo:n.tipo}); });
+  /* estrutura */
+  const es=budRealEstrutura(BUD_ANO0);
+  [['Folha de pagamento',es.fo,cfg.reajFolha,'folha'],['Despesas gerais',es.ge,cfg.reajGerais,'gerais']].forEach(([nome,a,rj,k])=>{
+    const nz=[]; for(let i=0;i<12;i++) if(a[i]>0) nz.push(a[i]); const b=nz.slice(-3).length?nz.slice(-3).reduce((x,y)=>x+y,0)/nz.slice(-3).length:0;
+    const rr=sr*(+((cfg.linhas['est:'+k]||{}).reaj!=null?cfg.linhas['est:'+k].reaj:rj)); const m27=Array(12).fill(0).map((_,m)=>b*(1+rr/100)); const m26=a.map(v=>v>0?v:b);
+    let r26t=0,e26t=0; a.forEach((v,i)=>{ if(v>0) r26t+=v; else e26t+=b; });
+    linhas.push({key:'est:'+k,nome,grupo:'ESTRUTURA',capex:false,modo:'est',base:b,rec:b,medAno:0,reaj:+((cfg.linhas['est:'+k]||{}).reaj!=null?cfg.linhas['est:'+k].reaj:rj),reajPadrao:(cfg.linhas['est:'+k]||{}).reaj==null,mesReaj:1,ini:1,fim:12,obs:'',r26:a,m26,real26:r26t,est26:e26t,proj26:r26t+e26t,m27,tot27:m27.reduce((x,y)=>x+y,0),editavel:false,estrutura:true});
+  });
+  const inc=l=>(cfg.capex||!l.capex);
+  const grp=(fn)=>{ const o={tot27:0,proj26:0,m27:Array(12).fill(0),m26:Array(12).fill(0)}; linhas.filter(fn).forEach(l=>{ o.tot27+=l.tot27; o.proj26+=l.proj26; for(let i=0;i<12;i++){ o.m27[i]+=l.m27[i]; o.m26[i]+=l.m26[i]; } }); return o; };
+  const T={
+    agOpex:grp(l=>l.grupo==='AGFA OPEX'), agCapex:grp(l=>l.capex&&l.grupo!=='NOVOS'), equinix:grp(l=>l.grupo==='EQUINIX'), demais:grp(l=>l.grupo==='DEMAIS'),
+    novosOpex:grp(l=>l.grupo==='NOVOS'&&!l.capex), novosCapex:grp(l=>l.grupo==='NOVOS'&&l.capex),
+    forn:grp(l=>l.grupo!=='ESTRUTURA'&&inc(l)), estrutura:grp(l=>l.grupo==='ESTRUTURA'&&cfg.estrutura)
+  };
+  T.geral={tot27:T.forn.tot27+T.estrutura.tot27,proj26:T.forn.proj26+T.estrutura.proj26};
+  return {cfg,ult,linhas,T,ags,real};
+}
+function budPonte(M){
+  const T=M.T, c=M.cfg;
+  const itens=[['AGFA OPEX (contratos, parcelas que terminam ou começam, dólar)',T.agOpex.tot27-T.agOpex.proj26],
+    ['Equinix',T.equinix.tot27-T.equinix.proj26],['Demais fornecedores (custo atual anualizado, saídas e reajustes)',T.demais.tot27-T.demais.proj26]];
+  if(c.capex){ itens.push(['AGFA CAPEX (projetos de 2026 que não se repetem) e novos CAPEX',(T.agCapex.tot27+T.novosCapex.tot27)-T.agCapex.proj26]); }
+  itens.push(['Novos fornecedores / itens previstos',T.novosOpex.tot27]);
+  return itens;
+}
+function budSetG(campo,val){ const c=budEnsure(); if(typeof val==='boolean'){ c[campo]=val; } else { const v=parseFloat(String(val).replace(',','.')); if(Number.isFinite(v)) c[campo]=v; else delete c[campo]; } try{ persist(); }catch(e){} renderBudget(); }
+function budSetL(key,campo,val){ const c=budEnsure(); const o=(c.linhas[key]=c.linhas[key]||{});
+  if(campo==='modo'||campo==='obs'){ if(val===''||val==null) delete o[campo]; else o[campo]=val; }
+  else { const v=parseFloat(String(val).replace(',','.')); if(String(val).trim()===''||!Number.isFinite(v)) delete o[campo]; else o[campo]=v; }
+  if(campo==='base'&&o.base!=null&&!o.modo) o.modo='man';
+  if(!Object.keys(o).length) delete c.linhas[key];
+  try{ persist(); }catch(e){} renderBudget(); }
+function budAgfaTog(key){ const c=budEnsure(); c.agfaIncl=c.agfaIncl||{}; const s=budModelo().ags.find(x=>x.key===key); if(!s) return; c.agfaIncl[key]=s.excl?true:false; try{ persist(); }catch(e){} renderBudget(); }
+function budNovoAdd(nome){ const c=budEnsure(); c.novos.push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nome:nome||'',tipo:'OPEX',valor:0,ini:1,fim:12,obs:''}); try{ persist(); }catch(e){} renderBudget(); }
+function budNovoSet(id,campo,val){ const c=budEnsure(); const n=c.novos.find(x=>x.id===id); if(!n) return; if(campo==='nome'||campo==='obs'||campo==='tipo') n[campo]=val; else { const v=parseFloat(String(val).replace(',','.')); n[campo]=Number.isFinite(v)?v:0; } try{ persist(); }catch(e){} renderBudget(); }
+function budNovoDel(id){ const c=budEnsure(); c.novos=c.novos.filter(x=>x.id!==id); try{ persist(); }catch(e){} renderBudget(); }
+function budRestaurar(){ if(!confirm('Voltar todas as premissas e ajustes do Budget 2027 ao padrão calculado pelo dashboard?')) return; BUDGET_CFG={}; try{ persist(); }catch(e){} renderBudget(); }
+function budAtencao(M){
+  const out={fimAgfa:[],stale:[],pontuais:[],inativos:[]}; const ult=M.ult; const Kult=BUD_ANO0*12+ult-1;
+  M.ags.forEach(s=>{ const fim=budAgfaFim(s); if(s.tipo==='OPEX'&&fim!=null&&fim>=BUD_ANO*12-1&&fim<(BUD_ANO+1)*12){ out.fimAgfa.push({s,fim}); }
+    if(s.excl&&(s.encerrado||s.stale||s.manual)) out.stale.push({s,fim}); else if(s.stale||s.manual) out.stale.push({s,fim}); });
+  M.linhas.forEach(l=>{ if(l.grupo==='DEMAIS'&&l.modo==='zero'&&l.real26>0) out.pontuais.push(l); if(l.grupo==='DEMAIS'&&l.inativo) out.inativos.push(l); });
+  return out;
+}
+function renderBudget(){
+  const root=document.getElementById('budCorpo'); if(!root) return;
+  if(!paginaPermitida('forn')){ root.innerHTML='<div class="banner"><span>&#8505;</span><div>Seu perfil não acessa os valores financeiros.</div></div>'; return; }
+  budEnsure(); const M=budModelo(); const c=M.cfg, T=M.T, ult=M.ult; const ed=true;
+  const fb=v=>'R$ '+Math.round(v||0).toLocaleString('pt-BR'); const fn=v=>Math.round(v||0).toLocaleString('pt-BR');
+  const pct=(a,b)=>b?((a-b)/Math.abs(b)*100):null; const fp=v=>v==null?'—':(v>0?'+':'')+v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+  const col=v=>v>0.5?'color:#C2410C':(v<-0.5?'color:#059669':'');
+  const kpi=(l,v,sub,cls)=>'<div class="kpi '+(cls||'k-navy')+'"><div class="accent"></div><div class="lbl">'+l+'</div><div class="val">'+v+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
+  const hint=document.getElementById('budHint'); if(hint) hint.textContent='Fornecedores · realizado de jan a '+BUD_MES[ult-1]+'/2026 + projeção · premissas editáveis abaixo';
+  const dTot=T.forn.tot27-T.forn.proj26; const sx27=M.linhas.filter(l=>l.grupo!=='ESTRUTURA'&&!l.capex).reduce((x,l)=>x+l.tot27,0), sx26=M.linhas.filter(l=>l.grupo!=='ESTRUTURA'&&!l.capex).reduce((x,l)=>x+l.proj26,0);
+  let h='<div class="kpi-grid" style="margin-bottom:6px">'+
+    kpi('BUDGET 2027 — FORNECEDORES',fb(T.forn.tot27),'média de '+fb(T.forn.tot27/12)+' por mês'+(c.capex?' · inclui CAPEX':' · sem CAPEX'))+
+    kpi('2026 (REAL + PROJEÇÃO)',fb(T.forn.proj26),'jan–'+BUD_MES[ult-1].toLowerCase()+' realizado'+(ult<12?' + '+(12-ult)+' mês(es) estimado(s)':''),'k-cost')+
+    kpi('VARIAÇÃO 2027 × 2026',fp(pct(T.forn.tot27,T.forn.proj26)),(dTot>=0?'+ ':'− ')+fb(Math.abs(dTot))+' · sem CAPEX: '+fp(pct(sx27,sx26))+' ('+fb(sx27)+' × '+fb(sx26)+')',dTot>0?'k-neg':'k-pos')+
+    kpi('AGFA OPEX 2027',fb(T.agOpex.tot27),'US$ '+Math.round(T.agOpex.tot27/BUD_IOF/c.dolar).toLocaleString('pt-BR')+' × IOF × R$ '+c.dolar.toLocaleString('pt-BR',{maximumFractionDigits:4}),'k-navy')+
+    kpi('EQUINIX 2027',fb(T.equinix.tot27),'2026: '+fb(T.equinix.proj26),'k-navy')+
+    kpi('DEMAIS FORNECEDORES',fb(T.demais.tot27+T.novosOpex.tot27),'inclui novos itens previstos: '+fb(T.novosOpex.tot27),'k-navy')+
+    kpi('AGFA CAPEX / NOVOS PROJETOS',fb(T.agCapex.tot27+T.novosCapex.tot27),'2026: '+fb(T.agCapex.proj26)+(c.capex?'':' · fora do total'),'k-cost')+
+    kpi(c.estrutura?'TOTAL COM ESTRUTURA':'ESTRUTURA (FOLHA + GERAIS)',fb(c.estrutura?T.geral.tot27:(M.linhas.filter(l=>l.grupo==='ESTRUTURA').reduce((a,l)=>a+l.tot27,0))),c.estrutura?'estrutura: '+fb(T.estrutura.tot27):'não incluída no total','k-navy')+'</div>';
+  /* premissas */
+  const nI=(campo,l,v,w,st)=>'<div class="fgroup"><label>'+l+'</label><input type="number" step="'+(st||'0.1')+'" value="'+v+'" onchange="budSetG(\''+campo+'\',this.value)" style="width:'+(w||110)+'px"></div>';
+  const sel=(campo,l,v,opts)=>'<div class="fgroup"><label>'+l+'</label><select onchange="budSetG(\''+campo+'\',this.value)" style="width:150px">'+opts.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>';
+  const chk=(campo,l,v)=>'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;padding-bottom:8px"><input type="checkbox"'+(v?' checked':'')+' onchange="budSetG(\''+campo+'\',this.checked)"> '+l+'</label>';
+  const mesOpts=BUD_MES.map((m,i)=>[i+1,m]);
+  const sens=(()=>{ const c1=JSON.parse(JSON.stringify(c)); c1.reaj=(+c.reaj)+1; c1.reajFolha=(+c.reajFolha)+1; c1.reajGerais=(+c.reajGerais)+1; const c2=Object.assign({},c,{dolar:c.dolar+0.1}); return {r:budModelo(c1).T.geral.tot27-M.T.geral.tot27, d:budModelo(c2).T.forn.tot27-M.T.forn.tot27}; })();
+  h+='<div class="sec-title" style="margin-top:20px"><h2>Premissas</h2><span class="info-icon" onclick="toggleInfo(this,event)">i<span class="info-popover">Altere as premissas e todo o orçamento recalcula. Os valores ficam salvos (e compartilhados quando o administrador edita). "Último mês realizado" define até onde 2026 é considerado fechado; a média dos últimos 3 meses até ele é a base de cada fornecedor.</span></span></div>'+
+    '<div class="panel" style="display:flex;gap:16px;flex-wrap:wrap;align-items:end">'+
+    nI('reaj','Reajuste geral dos fornecedores (%)',c.reaj,120)+sel('mesReaj','Mês do reajuste',c.mesReaj,mesOpts)+nI('dolar','Dólar 2027 (R$)',c.dolar,100,'0.01')+nI('reajAgfa','Reajuste AGFA sobre US$ (%)',c.reajAgfa,120)+
+    sel('ultMes','Último mês realizado de 2026',ult,mesOpts)+nI('reajFolha','Reajuste folha (%)',c.reajFolha,100)+nI('reajGerais','Reajuste desp. gerais (%)',c.reajGerais,100)+
+    chk('capex','Incluir AGFA CAPEX no total',c.capex)+chk('estrutura','Incluir estrutura (folha + gerais)',c.estrutura)+
+    '<button class="mini-btn" onclick="budRestaurar()" data-html2canvas-ignore="true">Restaurar padrão</button></div>'+
+    '<div style="font-size:12px;color:var(--ink3);margin:6px 2px 0">Sensibilidade: cada +1 ponto de reajuste soma <b>'+fb(sens.r)+'</b> ao total; cada +R$ 0,10 no dólar soma <b>'+fb(sens.d)+'</b> (efeito na AGFA OPEX).</div>';
+  /* ponte */
+  const ponte=budPonte(M); const mx=Math.max(1,...ponte.map(p=>Math.abs(p[1])));
+  const rj=budModelo(null,{semReaj:true}).T.forn.tot27; const efRj=T.forn.tot27-rj;
+  h+='<div class="sec-title" style="margin-top:22px"><h2>De 2026 para 2027: o que muda</h2></div><div class="panel"><div style="display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center;font-size:13px">'+
+    '<div style="font-weight:700">2026 (real + projeção)</div><div style="text-align:right;font-weight:800">'+fb(T.forn.proj26)+'</div>'+
+    ponte.map(p=>'<div><div>'+p[0]+'</div><div style="height:6px;border-radius:3px;margin-top:3px;width:'+Math.max(2,Math.abs(p[1])/mx*100)+'%;background:'+(p[1]>0?'#C2792F':'#059669')+'"></div></div><div style="text-align:right;font-weight:700;'+col(p[1])+'">'+(p[1]>0?'+ ':'− ')+fb(Math.abs(p[1]))+'</div>').join('')+
+    '<div style="font-weight:800;border-top:1px solid var(--line2);padding-top:6px">Budget 2027</div><div style="text-align:right;font-weight:800;border-top:1px solid var(--line2);padding-top:6px">'+fb(T.forn.tot27)+'</div></div>'+
+    '<div style="font-size:12px;color:var(--ink3);margin-top:10px">Dos quais, efeito dos reajustes: <b>'+fb(efRj)+'</b>. A ponte soma as diferenças por grupo: o custo atual anualizado entra em "Demais fornecedores".</div></div>';
+  /* gráfico */
+  h+='<div class="sec-title" style="margin-top:22px"><h2>Mês a mês: 2027 × 2026</h2></div><div class="panel"><div id="budChart" style="height:340px"></div></div>';
+  /* tabela */
+  const sup=(l)=>{ // controles por linha
+    if(l.grupo==='NOVOS') return '<td colspan="5" style="color:var(--ink3);font-size:11.5px">item previsto (edite abaixo)</td>';
+    if(l.estrutura){ return '<td style="color:var(--ink3);font-size:11.5px">média 3 meses</td><td style="text-align:right">'+fn(l.base)+'</td><td><input type="number" step="0.1" value="'+l.reaj+'" onchange="budSetL(\''+l.key+'\',\'reaj\',this.value)" style="width:56px;text-align:right"></td><td colspan="2"></td>'; }
+    if(l.modo==='contrato') return '<td style="color:var(--ink3);font-size:11.5px">pelo contrato AGFA</td><td style="text-align:right">—</td><td>'+(l.grupo==='AGFA OPEX'?'<input type="number" step="0.1" value="'+l.reaj+'" onchange="budSetL(\''+l.key+'\',\'reaj\',this.value)" style="width:56px;text-align:right">':'—')+'</td><td colspan="2"></td>';
+    const o=[['rec','Últimos 3 meses'],['ano','Média do ano'],['zero','Zero (sem custo)'],['man','Valor manual']];
+    return '<td><select onchange="budSetL(\''+l.key.replace(/'/g,"\\'")+'\',\'modo\',this.value)" style="width:118px;font-size:11.5px">'+o.map(x=>'<option value="'+x[0]+'"'+(l.modo===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></td>'+
+      '<td style="text-align:right">'+(l.modo==='man'?'<input type="number" step="any" value="'+Math.round(l.base*100)/100+'" onchange="budSetL(\''+l.key.replace(/'/g,"\\'")+'\',\'base\',this.value)" style="width:84px;text-align:right">':fn(l.base))+'</td>'+
+      '<td><input type="number" step="0.1" value="'+l.reaj+'" onchange="budSetL(\''+l.key.replace(/'/g,"\\'")+'\',\'reaj\',this.value)" style="width:56px;text-align:right"></td>'+
+      '<td><input type="number" min="1" max="12" value="'+l.ini+'" onchange="budSetL(\''+l.key.replace(/'/g,"\\'")+'\',\'ini\',this.value)" style="width:44px;text-align:right" title="mês de início em 2027 (1 a 12)"></td><td><input type="number" min="1" max="12" value="'+l.fim+'" onchange="budSetL(\''+l.key.replace(/'/g,"\\'")+'\',\'fim\',this.value)" style="width:44px;text-align:right" title="mês de fim em 2027 (1 a 12)"></td>';
+  };
+  const row=l=>{ const d=l.tot27-l.proj26; return '<tr><td class="bud-sticky" style="font-weight:700;white-space:nowrap">'+esc(l.nome)+(l.inativo?' <span class="chip" style="background:#94A3B8;color:#fff">inativo</span>':'')+'</td><td style="text-align:right">'+fn(l.proj26)+'</td>'+sup(l)+
+    l.m27.map(v=>'<td style="text-align:right">'+(v?fn(v):'<span style="color:var(--ink3)">–</span>')+'</td>').join('')+'<td style="text-align:right;font-weight:800">'+fn(l.tot27)+'</td><td style="text-align:right;'+col(d)+'">'+(d>0?'+':'')+fn(d)+'</td><td style="text-align:right;'+col(d)+'">'+(l.proj26>0?fp(pct(l.tot27,l.proj26)):(l.tot27>0?'novo':'—'))+'</td></tr>'; };
+  const sub=(t,o)=>'<tr class="bud-sub"><td class="bud-sticky">'+t+'</td><td style="text-align:right">'+fn(o.proj26)+'</td><td colspan="5"></td>'+o.m27.map(v=>'<td style="text-align:right">'+fn(v)+'</td>').join('')+'<td style="text-align:right">'+fn(o.tot27)+'</td><td style="text-align:right">'+((o.tot27-o.proj26)>0?'+':'')+fn(o.tot27-o.proj26)+'</td><td style="text-align:right">'+(o.proj26>0?fp(pct(o.tot27,o.proj26)):'—')+'</td></tr>';
+  const sepr=t=>'<tr class="bud-grp"><td colspan="22">'+t+'</td></tr>';
+  const gr=(g)=>M.linhas.filter(l=>l.grupo===g);
+  const demais=gr('DEMAIS').slice().sort((a,b)=>Math.max(b.proj26,b.tot27)-Math.max(a.proj26,a.tot27)).filter(l=>l.proj26>0||l.tot27>0||l.real26>0);
+  let tb=sepr('AGFA')+gr('AGFA OPEX').concat(gr('AGFA CAPEX')).map(row).join('')+sepr('Equinix')+gr('EQUINIX').map(row).join('')+sepr('Demais fornecedores')+demais.map(row).join('')+sub('Subtotal demais fornecedores',T.demais);
+  if(gr('NOVOS').length) tb+=sepr('Novos itens previstos')+gr('NOVOS').map(row).join('');
+  const totRow='<tr class="bud-tot"><td class="bud-sticky">TOTAL FORNECEDORES</td><td style="text-align:right">'+fn(T.forn.proj26)+'</td><td colspan="5"></td>'+T.forn.m27.map(v=>'<td style="text-align:right">'+fn(v)+'</td>').join('')+'<td style="text-align:right">'+fn(T.forn.tot27)+'</td><td style="text-align:right">'+(dTot>0?'+':'')+fn(dTot)+'</td><td style="text-align:right">'+fp(pct(T.forn.tot27,T.forn.proj26))+'</td></tr>';
+  if(c.estrutura) tb+=sepr('Estrutura')+gr('ESTRUTURA').map(row).join('')+totRow+'<tr class="bud-tot"><td class="bud-sticky">TOTAL GERAL</td><td style="text-align:right">'+fn(T.geral.proj26)+'</td><td colspan="5"></td>'+T.forn.m27.map((v,i)=>'<td style="text-align:right">'+fn(v+T.estrutura.m27[i])+'</td>').join('')+'<td style="text-align:right">'+fn(T.geral.tot27)+'</td><td style="text-align:right">'+((T.geral.tot27-T.geral.proj26)>0?'+':'')+fn(T.geral.tot27-T.geral.proj26)+'</td><td style="text-align:right">'+fp(pct(T.geral.tot27,T.geral.proj26))+'</td></tr>';
+  else tb+=totRow;
+  h+='<div class="sec-title" style="margin-top:22px"><h2>Budget 2027 por fornecedor</h2><span class="info-icon" onclick="toggleInfo(this,event)">i<span class="info-popover">Valores em R$. "2026" = realizado até '+BUD_MES[ult-1]+' + estimativa dos meses seguintes. Base de cada fornecedor = média dos últimos 3 meses (HYLINK e variações aparecem juntos). Você pode trocar o método, digitar um valor manual, mudar o reajuste e informar mês de início/fim em 2027 (por exemplo, um contrato que termina em junho). AGFA segue as parcelas dos contratos cadastrados na aba AGFA.</span></span></div>'+
+    '<div class="tbl-wrap bud-wrap"><table class="bud-t"><thead><tr><th class="bud-sticky">Fornecedor</th><th style="text-align:right">2026</th><th>Método</th><th style="text-align:right">Base/mês</th><th>Reaj. %</th><th>De</th><th>Até</th>'+BUD_MES.map(m=>'<th style="text-align:right">'+m+'</th>').join('')+'<th style="text-align:right">Total 2027</th><th style="text-align:right">Δ R$</th><th style="text-align:right">Δ %</th></tr></thead><tbody>'+tb+'</tbody></table></div>';
+  /* novos itens */
+  const nv=(c.novos||[]).map(n=>'<tr><td><input type="text" value="'+esc(n.nome)+'" onchange="budNovoSet(\''+n.id+'\',\'nome\',this.value)" style="width:190px" placeholder="Nome do fornecedor / item"></td>'+
+    '<td><select onchange="budNovoSet(\''+n.id+'\',\'tipo\',this.value)"><option value="OPEX"'+(n.tipo!=='CAPEX'?' selected':'')+'>Recorrente (custo)</option><option value="CAPEX"'+(n.tipo==='CAPEX'?' selected':'')+'>Investimento / CAPEX</option></select></td>'+
+    '<td><input type="number" step="any" value="'+(n.valor||'')+'" placeholder="0" onchange="budNovoSet(\''+n.id+'\',\'valor\',this.value)" style="width:110px;text-align:right"></td>'+
+    '<td><input type="number" min="1" max="12" value="'+n.ini+'" onchange="budNovoSet(\''+n.id+'\',\'ini\',this.value)" style="width:50px;text-align:right"></td><td><input type="number" min="1" max="12" value="'+n.fim+'" onchange="budNovoSet(\''+n.id+'\',\'fim\',this.value)" style="width:50px;text-align:right"></td>'+
+    '<td><input type="text" value="'+esc(n.obs||'')+'" onchange="budNovoSet(\''+n.id+'\',\'obs\',this.value)" style="width:230px" placeholder="observação"></td><td style="text-align:right;font-weight:700">'+fb((+n.valor||0)*Math.max(0,Math.min(12,+n.fim||12)-(+n.ini||1)+1))+'</td><td><button class="mini-btn" onclick="budNovoDel(\''+n.id+'\')">Remover</button></td></tr>').join('');
+  h+='<div class="sec-title" style="margin-top:22px"><h2>Novos fornecedores e itens previstos</h2><span class="info-icon" onclick="toggleInfo(this,event)">i<span class="info-popover">Use para o que ainda não aparece nos dados: um contrato novo, a ativação de um fornecedor hoje inativo ou um projeto de investimento. Informe o valor por mês e o período em 2027 (para um gasto único, use o mesmo mês em "De" e "Até").</span></span></div>'+
+    '<div class="panel"><div class="tbl-wrap" style="border:0"><table><thead><tr><th>Item</th><th>Tipo</th><th style="text-align:right">Valor por mês (R$)</th><th>De (mês)</th><th>Até (mês)</th><th>Observação</th><th style="text-align:right">Total 2027</th><th></th></tr></thead><tbody>'+(nv||'<tr><td colspan="8" style="color:var(--ink3)">Nenhum item incluído.</td></tr>')+'</tbody></table></div><div style="margin-top:10px" data-html2canvas-ignore="true"><button class="mini-btn" onclick="budNovoAdd(\'\')">+ Adicionar item</button></div></div>';
+  /* atenção */
+  const A=budAtencao(M); const li=a=>a.length?'<ul style="margin:6px 0 0 18px;padding:0">'+a.join('')+'</ul>':'<div style="color:var(--ink3);margin-top:4px">nada a destacar</div>';
+  const blocoA=(t,inner)=>'<div style="flex:1 1 320px;min-width:280px"><b style="color:var(--navy)">'+t+'</b>'+inner+'</div>';
+  const usd=v=>'US$ '+Math.round(v).toLocaleString('pt-BR');
+  h+='<div class="sec-title" style="margin-top:22px"><h2>O que pode mudar o orçamento</h2></div><div class="panel" style="display:flex;gap:22px;flex-wrap:wrap;font-size:13px;line-height:1.5">'+
+    blocoA('Parcelas AGFA que terminam em 2027 (custo cessa)',li(A.fimAgfa.sort((a,b)=>a.fim-b.fim).map(x=>'<li>'+esc(x.s.cliente)+' · '+esc(x.s.servico)+' — acaba em '+budKMM(x.fim)+' ('+usd(x.s.valor)+'/mês)</li>')))+
+    blocoA('AGFA fora ou em dúvida (sem lançamento recente ou contrato encerrado)',li(A.stale.map(x=>'<li>'+esc(x.s.cliente)+' · '+esc(x.s.servico)+' — '+(x.s.encerrado?'contrato do cliente encerrado':'último lançamento '+x.s.ultComp+(x.s.pa!=null?', parcela '+x.s.pa+' de '+x.s.pt:''))+' → '+(x.s.excl?'<b>fora do orçamento</b>':'<b>no orçamento</b>')+' <button class="mini-btn" style="padding:2px 8px" onclick="budAgfaTog(\''+x.s.key.replace(/'/g,"\\'")+'\')" data-html2canvas-ignore="true">'+(x.s.excl?'incluir':'tirar')+'</button></li>')))+
+    blocoA('Fornecedores com custo em 2026 sem custo recente (pontuais)',li(A.pontuais.map(l=>'<li>'+esc(l.nome)+' — '+fb(l.real26)+' em 2026 <button class="mini-btn" style="padding:2px 8px" onclick="budNovoAdd(\''+String(l.nome).replace(/'/g,"\\'")+'\')" data-html2canvas-ignore="true">+ prever em 2027</button></li>')))+
+    blocoA('Fornecedores inativos que podem ser ativados',li(A.inativos.map(l=>'<li>'+esc(l.nome)+' <button class="mini-btn" style="padding:2px 8px" onclick="budNovoAdd(\''+String(l.nome).replace(/'/g,"\\'")+'\')" data-html2canvas-ignore="true">+ prever em 2027</button></li>')))+'</div>';
+  /* detalhe AGFA */
+  const ags=M.ags.filter(s=>{ for(let m=0;m<12;m++){ if(budAgfaAtivo(s,BUD_ANO*12+m)) return true; } return false; }).map(s=>{ let n=0; for(let m=0;m<12;m++) if(budAgfaAtivo(s,BUD_ANO*12+m)) n++; const fim=budAgfaFim(s); return {s,n,fim,r:s.valor*n*BUD_IOF*c.dolar*(s.tipo==='OPEX'?(1+c.reajAgfa/100):1)}; }).sort((a,b)=>b.r-a.r);
+  h+='<details class="cli-det" style="margin-top:16px"><summary>Detalhe da AGFA em 2027: '+ags.length+' serviços ativos · '+fb(ags.reduce((x,a)=>x+a.r,0))+'</summary><div class="cli-det-b"><div class="tbl-wrap" style="border:0;max-height:460px;overflow:auto"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Tipo</th><th style="text-align:right">US$/mês</th><th>Parcela hoje</th><th>Último lançamento</th><th>Termina em</th><th style="text-align:right">Meses em 2027</th><th style="text-align:right">R$ 2027</th></tr></thead><tbody>'+
+    ags.map(a=>'<tr><td>'+esc(a.s.cliente)+'</td><td>'+esc(a.s.servico)+'</td><td>'+a.s.tipo+'</td><td style="text-align:right">'+a.s.valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'</td><td>'+(a.s.pa!=null?a.s.pa+' / '+a.s.pt:'—')+'</td><td>'+a.s.ultComp+'</td><td>'+(a.fim!=null?budKMM(a.fim):'—')+'</td><td style="text-align:right">'+a.n+'</td><td style="text-align:right;font-weight:700">'+fb(a.r)+'</td></tr>').join('')+'</tbody></table></div></div></details>';
+  root.innerHTML=h;
+  /* gráfico */
+  try{
+    if(CH.budChart){ try{CH.budChart.dispose();}catch(e){} delete CH.budChart; }
+    const el=document.getElementById('budChart'); if(el){ const cc=_buildCC(); const r=a=>a.map(v=>Math.round(v));
+      const tot26=Array(12).fill(0); M.linhas.forEach(l=>{ if(l.grupo!=='ESTRUTURA'&&(c.capex||!l.capex)) for(let i=0;i<12;i++) tot26[i]+=l.m26[i]; });
+      chart('budChart').setOption({tooltip:{trigger:'axis',valueFormatter:v=>fBRL(v)},legend:{data:['AGFA OPEX','AGFA CAPEX / projetos','Equinix','Demais fornecedores','2026 (real + estimado)'],textStyle:{color:cc.ink2},bottom:0},grid:{left:70,right:20,top:24,bottom:56},
+        xAxis:{type:'category',data:BUD_MES,axisLabel:{color:cc.ink3}},yAxis:{type:'value',axisLabel:{color:cc.ink3,formatter:v=>(v/1000).toLocaleString('pt-BR')+' mil'},splitLine:{lineStyle:{color:cc.line2}}},
+        series:[{name:'AGFA OPEX',type:'bar',stack:'b',data:r(T.agOpex.m27),itemStyle:{color:'#2F5D87'}},{name:'AGFA CAPEX / projetos',type:'bar',stack:'b',data:r(T.agCapex.m27.map((v,i)=>c.capex?v+T.novosCapex.m27[i]:0)),itemStyle:{color:'#C2792F'}},{name:'Equinix',type:'bar',stack:'b',data:r(T.equinix.m27),itemStyle:{color:'#0E9F8E'}},{name:'Demais fornecedores',type:'bar',stack:'b',data:r(T.demais.m27.map((v,i)=>v+T.novosOpex.m27[i])),itemStyle:{color:'#8B9BB5'}},
+          {name:'2026 (real + estimado)',type:'line',data:r(tot26),itemStyle:{color:'#DC2626'},lineStyle:{width:2,type:'dashed'}}]},true); }
+  }catch(e){ console.error('[budget chart]',e); }
+}
+function budExportar(){
+  const M=budModelo(); const c=M.cfg; const T=M.T;
+  const lin=M.linhas.map(l=>{ const o={'Grupo':l.grupo,'Fornecedor':l.nome,'Método':l.modo,'Base mensal':Math.round(l.base*100)/100,'Reajuste %':l.reaj,'2026 (real + estimado)':Math.round(l.proj26*100)/100}; BUD_MES.forEach((m,i)=>o[m+'/27']=Math.round(l.m27[i]*100)/100); o['Total 2027']=Math.round(l.tot27*100)/100; o['Δ R$']=Math.round((l.tot27-l.proj26)*100)/100; o['Observação']=l.obs||''; return o; });
+  const nome='Budget_2027_'+new Date().toISOString().slice(0,10);
+  salvarTabela(lin,nome,{buildLocalWb:()=>{
+    const wb=XLSX.utils.book_new(); const add=(n,rows)=>{ if(rows&&rows.length) XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),n); };
+    add('Resumo',[{'Item':'Budget 2027 - fornecedores','Valor':T.forn.tot27},{'Item':'2026 (real + projeção)','Valor':T.forn.proj26},{'Item':'Variação %','Valor':T.forn.proj26?(T.forn.tot27-T.forn.proj26)/T.forn.proj26:0},{'Item':'AGFA OPEX','Valor':T.agOpex.tot27},{'Item':'AGFA CAPEX / projetos','Valor':T.agCapex.tot27+T.novosCapex.tot27},{'Item':'Equinix','Valor':T.equinix.tot27},{'Item':'Demais fornecedores','Valor':T.demais.tot27},{'Item':'Novos itens previstos','Valor':T.novosOpex.tot27},{'Item':'Estrutura (folha + gerais)','Valor':T.estrutura.tot27},{'Item':'Total geral','Valor':T.geral.tot27}]);
+    add('Budget por fornecedor',lin);
+    add('Ponte 2026-2027',[{'Etapa':'2026 (real + projeção)','Valor':T.forn.proj26}].concat(budPonte(M).map(p=>({'Etapa':p[0],'Valor':p[1]}))).concat([{'Etapa':'Budget 2027','Valor':T.forn.tot27}]));
+    add('Premissas',[{'Premissa':'Reajuste geral (%)','Valor':c.reaj},{'Premissa':'Mês do reajuste','Valor':BUD_MES[c.mesReaj-1]},{'Premissa':'Dólar 2027 (R$)','Valor':c.dolar},{'Premissa':'Reajuste AGFA (%)','Valor':c.reajAgfa},{'Premissa':'Último mês realizado de 2026','Valor':BUD_MES[M.ult-1]},{'Premissa':'Reajuste folha (%)','Valor':c.reajFolha},{'Premissa':'Reajuste despesas gerais (%)','Valor':c.reajGerais},{'Premissa':'IOF sobre AGFA','Valor':BUD_IOF},{'Premissa':'AGFA CAPEX incluído no total','Valor':c.capex?'sim':'não'}]);
+    add('AGFA contratos',M.ags.map(s=>({'Cliente':s.cliente,'Serviço':s.servico,'Tipo':s.tipo,'US$ por mês':s.valor,'Parcela atual':s.pa,'Parcelas total':s.pt,'Último lançamento':s.ultComp,'Termina em':budAgfaFim(s)!=null?budKMM(budAgfaFim(s)):'','No orçamento 2027':s.excl?'não':'sim'})));
+    add('Novos itens',(c.novos||[]).map(n=>({'Item':n.nome,'Tipo':n.tipo,'Valor por mês':n.valor,'De (mês)':n.ini,'Até (mês)':n.fim,'Observação':n.obs})));
+    XLSX.writeFile(wb,nome+'.xlsx'); }});
 }
 
 function cliExportar(){
