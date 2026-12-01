@@ -3640,6 +3640,7 @@ let FORN_CONTRATOS = [];
 let CHANGE_LOG = []; // histórico de alterações que mudaram totais: [{ts,pg,user,txt}]
 let PONTOS_ACEITOS = {}; // lançamentos já conferidos contra a planilha Excel: {'ano|mes|cliente|natureza':{rb,c}}
 let AGFA_ACEITAS = {}; // divergências AGFA lançado×base já conferidas pelo usuário: {'cliente|ano|mes':{lanc,base}}
+let FRANQ_VEX = {}; // valor por exame (R$) por cliente, usado no excedente de franquia
 let BUDGET_CFG = {}; // Budget 2027: premissas e ajustes
 let METAS_ORC = {}; // metas por ano: {'2026':{rb:number,custo:number}}
 let AGFA_CONTRATOS = {
@@ -3751,7 +3752,7 @@ function atualizarIndicadorSync(){
 }
 function aplicarEstadoCore(s){
   if(!s) return;
-  MANUAL=s.manual||[]; RATEIOS=s.rateios||[]; RATEIO_LANC=s.ratLanc||[]; EXAME_LANC=s.exameLanc||[]; if(s.franquiaCiclo) FRANQUIA_CICLO=s.franquiaCiclo; if(s.agfaContratos) AGFA_CONTRATOS=s.agfaContratos; if(Array.isArray(s.fornContratos)) FORN_CONTRATOS=s.fornContratos; if(s.metasOrc&&typeof s.metasOrc==='object'&&!Array.isArray(s.metasOrc)) METAS_ORC=s.metasOrc; if(s.budgetCfg&&typeof s.budgetCfg==='object'&&!Array.isArray(s.budgetCfg)) BUDGET_CFG=s.budgetCfg; PONTOS_ACEITOS=(s.pontosAceitos&&typeof s.pontosAceitos==='object'&&!Array.isArray(s.pontosAceitos))?s.pontosAceitos:{}; AGFA_ACEITAS=(s.agfaAceitas&&typeof s.agfaAceitas==='object'&&!Array.isArray(s.agfaAceitas))?s.agfaAceitas:{}; if(Array.isArray(s.logAlt)) CHANGE_LOG=s.logAlt; LAST_EXPORT=s.lastExport||null;
+  MANUAL=s.manual||[]; RATEIOS=s.rateios||[]; RATEIO_LANC=s.ratLanc||[]; EXAME_LANC=s.exameLanc||[]; if(s.franquiaCiclo) FRANQUIA_CICLO=s.franquiaCiclo; if(s.agfaContratos) AGFA_CONTRATOS=s.agfaContratos; if(Array.isArray(s.fornContratos)) FORN_CONTRATOS=s.fornContratos; if(s.metasOrc&&typeof s.metasOrc==='object'&&!Array.isArray(s.metasOrc)) METAS_ORC=s.metasOrc; if(s.budgetCfg&&typeof s.budgetCfg==='object'&&!Array.isArray(s.budgetCfg)) BUDGET_CFG=s.budgetCfg; if(s.franqVex&&typeof s.franqVex==='object'&&!Array.isArray(s.franqVex)) FRANQ_VEX=s.franqVex; PONTOS_ACEITOS=(s.pontosAceitos&&typeof s.pontosAceitos==='object'&&!Array.isArray(s.pontosAceitos))?s.pontosAceitos:{}; AGFA_ACEITAS=(s.agfaAceitas&&typeof s.agfaAceitas==='object'&&!Array.isArray(s.agfaAceitas))?s.agfaAceitas:{}; if(Array.isArray(s.logAlt)) CHANGE_LOG=s.logAlt; LAST_EXPORT=s.lastExport||null;
   // Correção pedida (out/2026): o rateio 55PBX de JAN/2026 (R$ 259,60) não bate com a planilha oficial (cerca de R$ 173) —
   // o valor oficial já está na base, então este lançamento específico é descartado (por id) onde quer que o estado venha
   // (arquivo, navegador ou backup restaurado).
@@ -3787,7 +3788,7 @@ function aplicarEstadoEquinix(s){
 // que os dois nunca fiquem dessincronizados (se um campo novo for adicionado no futuro, adicionar
 // aqui já cobre persistência E backup de uma vez só).
 function montarBlobCompleto(){
-  return {base:BASE_ORIG===DATA.rows?null:BASE_ORIG, manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, comentMes:COMENT_MES, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, agfaLanc:AGFA_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA, equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF};
+  return {base:BASE_ORIG===DATA.rows?null:BASE_ORIG, manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, franqVex:FRANQ_VEX, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, comentMes:COMENT_MES, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, agfaLanc:AGFA_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA, equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF};
 }
 /* ---------- SALVAR ARQUIVO (Backup, CSV, Excel...) ---------- */
 // Quando esta página está publicada como Claude Artifact, downloads "diretos" (clique sintético
@@ -3876,7 +3877,7 @@ let _sharedLast={}, _sharedReady={}, _sharedTimer=null, _sharedBusy=false, _shar
 function _canon(o){ try{ return JSON.stringify(o,(k,v)=>(v&&typeof v==='object'&&!Array.isArray(v))?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v); }catch(e){ return ''; } }
 function _sharedDocs(){
   return {
-    'state/core':{manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA},
+    'state/core':{manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, franqVex:FRANQ_VEX, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA},
     'state/agfa':{agfaLanc:AGFA_LANC},
     'state/equinix':{equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF}
   };
@@ -7666,6 +7667,20 @@ function toggleFranqSection(id, btn){
 
 /* ---------- VISÃO GERAL (capa) ---------- */
 /* ===== Ficha do cliente (Visão Operacional) — só leitura ===== */
+function fichaVexTxt(val,ex,ant,perAt,perAnt){
+  const n=x=>x.toLocaleString('pt-BR'); const tot=ex+ant;
+  return {tot:fBRL(tot*val),
+    sub:!val?'informe o valor por exame':(tot>0?n(tot)+' exames excedentes × '+fBRL(val)+(ant>0&&ex>0?' (anterior '+n(ant)+' + atual '+n(ex)+')':(ant>0?' (vigência anterior)':' (vigência atual)')):'sem excedente nas vigências atual e anterior'),
+    ant:ant>0?('Vigência anterior ('+perAnt+') fechou com '+n(ant)+' exames excedentes'+(val?' × '+fBRL(val)+' = '+fBRL(ant*val)+' a cobrar':' (informe o valor por exame para calcular)')):''};
+}
+function fichaVexSet(el){
+  const nome=el.dataset.n; const v=parseFloat(String(el.value).replace(',','.'));
+  if(Number.isFinite(v)&&v>0) FRANQ_VEX[nome]=v; else delete FRANQ_VEX[nome];
+  try{ persist(); }catch(e){}
+  const val=FRANQ_VEX[nome]||0, T=fichaVexTxt(val,+el.dataset.ex||0,+el.dataset.ant||0,el.dataset.perat||'',el.dataset.perant||'');
+  const t=document.getElementById('fcVexTot'), sb=document.getElementById('fcVexSub'), an=document.getElementById('fcVexAnt');
+  if(t) t.textContent=T.tot; if(sb) sb.textContent=T.sub; if(an) an.textContent=T.ant;
+}
 function fichaCliente(nome,anoSel,mesSel){
   try{
     const verFin=paginaPermitida('forn');
@@ -7687,8 +7702,16 @@ function fichaCliente(nome,anoSel,mesSel){
     h+='<div class="fc-sec">Contrato</div><div class="fc-grid">'+st('Contrato',esc(c.contrato||'—'))+st('Parcela',(c.parcela||'–')+' / '+(c.prazo||'–'))+st('Restantes',c.rest!=null?c.rest:'—')+st('Reajuste',reaj)+st('Cliente desde',desde)+st('Tempo de relação',anos)+'</div>';
     if(c.prazo>0) h+='<div class="fc-prog"><i style="width:'+pct+'%;background:'+cor+'"></i></div><div class="fc-sub">'+pct+'% do prazo percorrido</div>';
     try{ const f=franqAgg(ROWS.filter(r=>r.cliente===nome&&r.ano===anoRef)).find(x=>x.cliente===nome);
+      let vexCards='', vexAnt=''; if(f&&verFin){
+        const val=+(FRANQ_VEX[nome]||0); let ex=Math.max(0,(f.acum||0)-(f.franq||0)), ant=0, perAt='', perAnt='';
+        try{ const cc=franqCiclosCli(nome); if(cc){ ex=Math.max(0,cc.atual.exced); perAt=cc.atual.periodo; if(cc.anterior&&cc.anterior.fechado&&cc.anterior.exced>0){ ant=cc.anterior.exced; perAnt=cc.anterior.periodo; } } }catch(e){}
+        const T=fichaVexTxt(val,ex,ant,perAt,perAnt);
+        vexCards=st('Valor por exame (R$)','<input type="number" step="0.01" min="0" value="'+(val||'')+'" placeholder="0,00" data-n="'+esc(nome)+'" data-ex="'+ex+'" data-ant="'+ant+'" data-perat="'+esc(perAt)+'" data-perant="'+esc(perAnt)+'" onchange="fichaVexSet(this)" style="width:100%;max-width:110px;font:inherit;font-weight:800;padding:2px 6px;border:1px solid var(--line2);border-radius:6px;background:var(--panel);color:inherit" title="Preço cobrado por exame excedente deste cliente. Fica salvo no dashboard.">')+
+          st('Excedente a cobrar','<span id="fcVexTot" style="'+((ex+ant)>0?'color:#DC2626':'')+'">'+T.tot+'</span><div id="fcVexSub" style="font-size:11px;font-weight:500;color:var(--ink3);margin-top:2px">'+esc(T.sub)+'</div>');
+        vexAnt='<div id="fcVexAnt" class="fc-sub" style="color:#DC2626;font-weight:600">'+esc(T.ant)+'</div>';
+      }
       if(f){ const fc=f.status==='Excedida'?'#DC2626':f.status==='Atenção'?'#D97706':'#059669';
-        h+='<div class="fc-sec">Franquia de exames ('+anoRef+')</div><div class="fc-grid">'+st('Franquia anual',f.franq.toLocaleString('pt-BR'))+st('Acumulado',f.acum.toLocaleString('pt-BR'))+st('Saldo',f.saldo.toLocaleString('pt-BR'))+st('Uso','<span style="color:'+fc+'">'+Math.round(f.pct*100)+'% · '+f.status+'</span>')+'</div><div class="fc-prog"><i style="width:'+Math.min(100,Math.round(f.pct*100))+'%;background:'+fc+'"></i></div>'; } }catch(e){}
+        h+='<div class="fc-sec">Franquia de exames ('+anoRef+')</div><div class="fc-grid">'+st('Franquia anual',f.franq.toLocaleString('pt-BR'))+st('Acumulado',f.acum.toLocaleString('pt-BR'))+st('Saldo',f.saldo.toLocaleString('pt-BR'))+st('Uso','<span style="color:'+fc+'">'+Math.round(f.pct*100)+'% · '+f.status+'</span>')+vexCards+'</div><div class="fc-prog"><i style="width:'+Math.min(100,Math.round(f.pct*100))+'%;background:'+fc+'"></i></div>'+vexAnt; } }catch(e){}
     if(verFin) h+=fichaResumoFin(nome,todas,anoRef,anoSel,st,mesSel);
     const ult=fat.slice(-3).reverse();
     if(ult.length) h+='<div class="fc-sec">Últimas faturas</div><div class="tbl-wrap"><table><thead><tr><th>Mês</th><th>Pedido</th><th>NF</th>'+(verFin?'<th>Valor bruto</th>':'')+'</tr></thead><tbody>'+ult.map(r=>(()=>{ const ph=v=>!v||/^0+$/.test(String(v).trim()); const mn=MANUAL.filter(m=>m.cliente===nome&&m.ano===r.ano&&m.mesNum===r.mesNum&&m.natureza==='RECEITA'&&(!ph(m.nf)||!ph(m.pedido))).slice(-1)[0]||{}; const ped=!ph(mn.pedido)?mn.pedido:r.pedido, nf=!ph(mn.nf)?mn.nf:r.nf; return '<tr><td>'+mmAA(r)+'</td><td>'+(!ph(ped)?esc(ped):'—')+'</td><td>'+(!ph(nf)?esc(nf):'<span style="color:#B45309">pendente</span>')+'</td>'+(verFin?'<td class="mono">'+fBRL(r.rb)+'</td>':'')+'</tr>'; })()).join('')+'</tbody></table></div>';
