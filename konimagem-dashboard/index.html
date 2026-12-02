@@ -3253,6 +3253,11 @@ html.ui2 #capaHero{margin-top:4px}
           </div>
           <div class="dc-meta" id="dadosMsg" style="color:var(--pos)"></div>
         </div>
+        <div class="dados-card">
+          <h3>Criar ano novo</h3>
+          <p class="dc-desc">Abre o próximo ano (ex.: 2027) com linhas-modelo dos contratos ativos, sem alterar os anos já realizados. Os lançamentos do novo ano entram normalmente em Faturamento, Rateios, AGFA e Equinix.</p>
+          <div id="anoNovoCard"></div>
+        </div>
         <div class="dados-card dc-wide">
           <h3>Gerar novo arquivo do dashboard</h3>
           <p class="dc-desc">Lê um Excel atualizado e baixa um novo dashboard_financeiro.html com a base embutida, pronto para substituir o atual. Lançamentos e rateios da sessão não vão junto; ficam no backup (JSON).</p>
@@ -3640,7 +3645,8 @@ let FORN_CONTRATOS = [];
 let CHANGE_LOG = []; // histórico de alterações que mudaram totais: [{ts,pg,user,txt}]
 let PONTOS_ACEITOS = {}; // lançamentos já conferidos contra a planilha Excel: {'ano|mes|cliente|natureza':{rb,c}}
 let AGFA_ACEITAS = {}; // divergências AGFA lançado×base já conferidas pelo usuário: {'cliente|ano|mes':{lanc,base}}
-let FRANQ_VEX = {}; // valor por exame (R$) por cliente, usado no excedente de franquia
+let FRANQ_VEX = {};
+let ANOS_CRIADOS = []; // anos futuros criados pelo usuário (ex.: 2027) — linhas-modelo geradas em memória, nunca gravadas na base realizada // valor por exame (R$) por cliente, usado no excedente de franquia
 let BUDGET_CFG = {}; // Budget 2027: premissas e ajustes
 let METAS_ORC = {}; // metas por ano: {'2026':{rb:number,custo:number}}
 let AGFA_CONTRATOS = {
@@ -3752,7 +3758,7 @@ function atualizarIndicadorSync(){
 }
 function aplicarEstadoCore(s){
   if(!s) return;
-  MANUAL=s.manual||[]; RATEIOS=s.rateios||[]; RATEIO_LANC=s.ratLanc||[]; EXAME_LANC=s.exameLanc||[]; if(s.franquiaCiclo) FRANQUIA_CICLO=s.franquiaCiclo; if(s.agfaContratos) AGFA_CONTRATOS=s.agfaContratos; if(Array.isArray(s.fornContratos)) FORN_CONTRATOS=s.fornContratos; if(s.metasOrc&&typeof s.metasOrc==='object'&&!Array.isArray(s.metasOrc)) METAS_ORC=s.metasOrc; if(s.budgetCfg&&typeof s.budgetCfg==='object'&&!Array.isArray(s.budgetCfg)) BUDGET_CFG=s.budgetCfg; if(s.franqVex&&typeof s.franqVex==='object'&&!Array.isArray(s.franqVex)) FRANQ_VEX=s.franqVex; PONTOS_ACEITOS=(s.pontosAceitos&&typeof s.pontosAceitos==='object'&&!Array.isArray(s.pontosAceitos))?s.pontosAceitos:{}; AGFA_ACEITAS=(s.agfaAceitas&&typeof s.agfaAceitas==='object'&&!Array.isArray(s.agfaAceitas))?s.agfaAceitas:{}; if(Array.isArray(s.logAlt)) CHANGE_LOG=s.logAlt; LAST_EXPORT=s.lastExport||null;
+  MANUAL=s.manual||[]; RATEIOS=s.rateios||[]; RATEIO_LANC=s.ratLanc||[]; EXAME_LANC=s.exameLanc||[]; if(s.franquiaCiclo) FRANQUIA_CICLO=s.franquiaCiclo; if(s.agfaContratos) AGFA_CONTRATOS=s.agfaContratos; if(Array.isArray(s.fornContratos)) FORN_CONTRATOS=s.fornContratos; if(s.metasOrc&&typeof s.metasOrc==='object'&&!Array.isArray(s.metasOrc)) METAS_ORC=s.metasOrc; if(s.budgetCfg&&typeof s.budgetCfg==='object'&&!Array.isArray(s.budgetCfg)) BUDGET_CFG=s.budgetCfg; if(s.franqVex&&typeof s.franqVex==='object'&&!Array.isArray(s.franqVex)) FRANQ_VEX=s.franqVex; if(Array.isArray(s.anosCriados)) ANOS_CRIADOS=s.anosCriados.map(Number).filter(a=>a>2000&&a<2100); PONTOS_ACEITOS=(s.pontosAceitos&&typeof s.pontosAceitos==='object'&&!Array.isArray(s.pontosAceitos))?s.pontosAceitos:{}; AGFA_ACEITAS=(s.agfaAceitas&&typeof s.agfaAceitas==='object'&&!Array.isArray(s.agfaAceitas))?s.agfaAceitas:{}; if(Array.isArray(s.logAlt)) CHANGE_LOG=s.logAlt; LAST_EXPORT=s.lastExport||null;
   // Correção pedida (out/2026): o rateio 55PBX de JAN/2026 (R$ 259,60) não bate com a planilha oficial (cerca de R$ 173) —
   // o valor oficial já está na base, então este lançamento específico é descartado (por id) onde quer que o estado venha
   // (arquivo, navegador ou backup restaurado).
@@ -3788,7 +3794,7 @@ function aplicarEstadoEquinix(s){
 // que os dois nunca fiquem dessincronizados (se um campo novo for adicionado no futuro, adicionar
 // aqui já cobre persistência E backup de uma vez só).
 function montarBlobCompleto(){
-  return {base:BASE_ORIG===DATA.rows?null:BASE_ORIG, manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, franqVex:FRANQ_VEX, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, comentMes:COMENT_MES, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, agfaLanc:AGFA_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA, equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF};
+  return {base:BASE_ORIG===DATA.rows?null:BASE_ORIG, manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, anosCriados:ANOS_CRIADOS, budgetCfg:BUDGET_CFG, franqVex:FRANQ_VEX, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, comentMes:COMENT_MES, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, agfaLanc:AGFA_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA, equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF};
 }
 /* ---------- SALVAR ARQUIVO (Backup, CSV, Excel...) ---------- */
 // Quando esta página está publicada como Claude Artifact, downloads "diretos" (clique sintético
@@ -3877,7 +3883,7 @@ let _sharedLast={}, _sharedReady={}, _sharedTimer=null, _sharedBusy=false, _shar
 function _canon(o){ try{ return JSON.stringify(o,(k,v)=>(v&&typeof v==='object'&&!Array.isArray(v))?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v); }catch(e){ return ''; } }
 function _sharedDocs(){
   return {
-    'state/core':{manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, budgetCfg:BUDGET_CFG, franqVex:FRANQ_VEX, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA},
+    'state/core':{manual:MANUAL, rateios:RATEIOS, ratLanc:RATEIO_LANC, exameLanc:EXAME_LANC, franquiaCiclo:FRANQUIA_CICLO, agfaContratos:AGFA_CONTRATOS, fornContratos:FORN_CONTRATOS, metasOrc:METAS_ORC, anosCriados:ANOS_CRIADOS, budgetCfg:BUDGET_CFG, franqVex:FRANQ_VEX, agfaAceitas:AGFA_ACEITAS, pontosAceitos:PONTOS_ACEITOS, logAlt:CHANGE_LOG, lastExport:LAST_EXPORT, supExtra:SUPPLIERS_EXTRA, contratosEncerrados:CONTRATOS_ENCERRADOS, reajusteConfig:REAJUSTE_CONFIG, prazoRenovacaoConfig:PRAZO_RENOVACAO_CONFIG, fornInativos:FORNECEDORES_INATIVOS, despLanc:DESPESAS_LANC, excelExportado:EXCEL_EXPORTADO, mesesFechados:MESES_FECHADOS, historicoReaberturas:HISTORICO_REABERTURAS, baseOverrides:BASE_OVERRIDES, metaAgfaAnual:META_AGFA_ANUAL, cotacaoDolarAgfa:COTACAO_DOLAR_AGFA, cotacaoDolarData:COTACAO_DOLAR_DATA},
     'state/agfa':{agfaLanc:AGFA_LANC},
     'state/equinix':{equinixUso:EQUINIX_USO, equinixPool:EQUINIX_POOL, equinixItem:EQUINIX_ITEM, equinixNf:EQUINIX_NF, equinixRawItens:EQUINIX_RAW_ITENS, equinixClassif:EQUINIX_CLASSIF}
   };
@@ -4110,10 +4116,11 @@ function rebuildRows(){
   const _kCM=r=>r.cliente+'|'+r.ano+'|'+r.mesNum;
   const _manReal=new Set(MANUAL.filter(m=>m.natureza==='RECEITA'&&(m.rb||0)>0&&!_nfPh(m.nf)).map(_kCM));
   const _herdaBase={}; // custos/rateios da linha placeholder que o manual (NF real) assume
-  const baseComEdicoes=BASE_ORIG.map((r,i)=>{
-    const ov=BASE_OVERRIDES[i];
+  const _NB=BASE_ORIG.length, _GEN=geraAnosCriados();
+  const baseComEdicoes=BASE_ORIG.concat(_GEN).map((r,i)=>{
+    const ov=i<_NB?BASE_OVERRIDES[i]:null;
     const _ocultaPorManual=row=>{ if(row.natureza==='RECEITA'&&_nfPh(row.nf)&&_manReal.has(_kCM(row))){ _herdaBase[_kCM(row)]=row; return true; } return false; };
-    if(!ov){ const o0={...r,_baseIdx:i}; return _ocultaPorManual(o0)?null:o0; }
+    if(!ov){ const o0=i<_NB?{...r,_baseIdx:i}:{...r}; return _ocultaPorManual(o0)?null:o0; }
     // Substituição por lançamento manual deixa de valer quando a própria base já traz a receita
     // (planilha atualizada): a linha da base volta a valer e o manual correspondente é ignorado abaixo.
     if(ov.campos&&ov.campos._substituido&&(r.rb||0)>0&&!_nfPh(r.nf)) return {...r,_baseIdx:i};
@@ -4516,7 +4523,7 @@ let FILT={ano:'2026',mes:'',cliente:'',tipo:'',fornecedor:'',cidadeuf:'',respCom
    FILT.xxx (nunca guarda uma cópia separada), trocar pra qual objeto FILT aponta já basta pra
    isolar o filtro de cada aba, sem precisar mexer em mais nada. */
 function filtroDaPagina(id){
-  if(!FILT_BY_PAGE[id]) FILT_BY_PAGE[id]={ano:anosDisponiveis()[0]||FILT.ano,mes:'',cliente:'',tipo:'',fornecedor:'',cidadeuf:'',respCom:''};
+  if(!FILT_BY_PAGE[id]) FILT_BY_PAGE[id]={ano:anoRealPadrao()||FILT.ano,mes:'',cliente:'',tipo:'',fornecedor:'',cidadeuf:'',respCom:''};
   return FILT_BY_PAGE[id];
 }
 
@@ -4665,6 +4672,61 @@ const fNum=(v)=>(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
    ============================================================ */
 function uniq(field,base){ const s=new Set(); for(const r of (base||ROWS)){ if(r[field]&&r[field]!=='') s.add(r[field]); } return [...s].sort(); }
 let _anosDisponiveisCache=null;
+
+/* ===== Criar ano novo (ex.: 2027) =====
+   Gera, EM MEMÓRIA, linhas-modelo (sem valores) para os 12 meses do ano criado, a partir das linhas de
+   dezembro do ano anterior: clientes ativos continuam (parcela +1 por mês, até o prazo do contrato),
+   encerrados ficam de fora, ESTRUTURA/INTERNO repetem. Nada é escrito em BASE_ORIG/MANUAL — os anos
+   realizados não são tocados. Só vale a lista ANOS_CRIADOS (salva no estado/backup). Se a base do Excel
+   já trouxer a linha (cliente+ano+mês+natureza), a da base prevalece. */
+function geraAnosCriados(){
+  const out=[]; if(!ANOS_CRIADOS.length) return out;
+  const tem=new Set(BASE_ORIG.map(r=>r.cliente+'|'+r.ano+'|'+r.mesNum+'|'+r.natureza));
+  let pool=BASE_ORIG;
+  [...new Set(ANOS_CRIADOS.map(Number))].sort((a,b)=>a-b).forEach(Y=>{
+    const dec=pool.filter(r=>+r.ano===Y-1&&+r.mesNum===12&&!(r.segmento==='CLIENTE'&&CONTRATOS_ENCERRADOS[r.cliente]));
+    const novos=[];
+    dec.forEach(src=>{
+      const fa=src.franquiaAnual||0;
+      for(let m=1;m<=12;m++){
+        const parc=(src.parcela||0)>0?src.parcela+m:(src.parcela||0);
+        if((src.prazo||0)>0&&(src.parcela||0)>0&&parc>src.prazo) break;
+        if(tem.has(src.cliente+'|'+Y+'|'+m+'|'+src.natureza)) continue;
+        novos.push({...src,ano:Y,mes:MESES[m-1],mesNum:m,pedido:'00000',nf:'0000',parcela:parc,
+          rb:0,rl:0,agfaUSD:0,agfaBRL:0,ptax:0,agfaSmaCapexUSD:0,custoTotal:0,despGerais:0,despFolha:0,despTotais:0,
+          lucroBruto:0,lucroLiq:0,qtdeExames:0,examesAcum:0,pctFranqAcum:0,pctFranqMes:0,saldoFranq:fa,statusFranq:'Ok',
+          sup:{},_gerado:true,_baseIdx:undefined,_edited:undefined,_editMotivo:undefined,_editTs:undefined});
+      }
+    });
+    out.push(...novos); pool=pool.concat(novos);
+  });
+  return out;
+}
+function anoRealPadrao(){ // ano mais recente com valores realizados (ignora anos só com linhas-modelo)
+  let best=0; for(const r of ROWS){ if(!r._gerado&&((r.rb||0)>0||(r.custoTotal||0)>0)&&+r.ano>best) best=+r.ano; }
+  return best?String(best):(anosDisponiveis()[0]||String(new Date().getFullYear()));
+}
+function anoCriarProximo(){ let mx=0; BASE_ORIG.forEach(r=>{ if(+r.ano>mx) mx=+r.ano; }); ANOS_CRIADOS.forEach(a=>{ if(+a>mx) mx=+a; }); return mx+1; }
+function criarAnoNovo(){
+  const Y=anoCriarProximo();
+  if(!confirm('Criar o ano '+Y+'?\n\nSão geradas linhas-modelo (sem valores) para os 12 meses, baseadas nos contratos ativos de dezembro/'+(Y-1)+'. Os dados realizados NÃO são alterados. Dá para desfazer depois.')) return;
+  if(!ANOS_CRIADOS.includes(Y)) ANOS_CRIADOS.push(Y);
+  rebuildRows(); persist(); try{ buildFilters(); }catch(e){} try{ render(); }catch(e){} renderAnoNovoCard();
+}
+function removerAnoCriado(Y){
+  if(!confirm('Remover o ano '+Y+' criado?\n\nSó as linhas-modelo vazias somem. Lançamentos que você já fez em '+Y+' continuam salvos.')) return;
+  ANOS_CRIADOS=ANOS_CRIADOS.filter(a=>+a!==+Y);
+  rebuildRows(); persist(); try{ if(String(FILT.ano)===String(Y)) FILT.ano=anoRealPadrao(); buildFilters(); render(); }catch(e){} renderAnoNovoCard();
+}
+function renderAnoNovoCard(){
+  const el=document.getElementById('anoNovoCard'); if(!el) return;
+  const Y=anoCriarProximo();
+  const lista=ANOS_CRIADOS.slice().sort().map(a=>{
+    const n=ROWS.filter(r=>+r.ano===+a&&r._gerado).length, cli=new Set(ROWS.filter(r=>+r.ano===+a&&r.segmento==='CLIENTE').map(r=>r.cliente)).size;
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:12px"><span><b>'+a+'</b> — '+cli+' clientes, '+n+' linhas-modelo vazias</span><button class="btn-clear" onclick="removerAnoCriado('+a+')">Remover</button></div>';
+  }).join('');
+  el.innerHTML=lista+'<div class="dc-actions"><button class="btn-import" onclick="criarAnoNovo()">＋ Criar ano '+Y+'</button></div>';
+}
 function anosDisponiveis(){
   if(_anosDisponiveisCache) return _anosDisponiveisCache;
   const s=new Set(); for(const r of ROWS){ if(r.ano!=null&&r.ano!=='') s.add(String(r.ano)); }
@@ -4770,7 +4832,7 @@ function atualizarStatusPill(){
   const mo=new MutationObserver(()=>atualizarStatusPill());
   ids.forEach(id=>{ const el=document.getElementById(id); if(el) mo.observe(el,{attributes:true,childList:true,characterData:true,subtree:true}); });
   atualizarStatusPill(); })();
-function clearFilters(){ FILT={ano:anosDisponiveis()[0]||FILT.ano,mes:'',cliente:'',tipo:'',fornecedor:'',cidadeuf:'',respCom:''}; FILT_BY_PAGE[curPage]=FILT; buildFilters(); render(); }
+function clearFilters(){ FILT={ano:anoRealPadrao()||FILT.ano,mes:'',cliente:'',tipo:'',fornecedor:'',cidadeuf:'',respCom:''}; FILT_BY_PAGE[curPage]=FILT; buildFilters(); render(); }
 
 /* ============================================================
    NAV
@@ -6284,7 +6346,7 @@ function irEquinixCliente(nome){ try{ closeModal(); }catch(e){} goPage('equinix'
 let AGFA_PLAN_BRL=false;
 function agfaPlanMoeda(b){ AGFA_PLAN_BRL=!!b; renderAgfaPlanilha(); }
 function agfaPlanDados(){
-  const ano=+(FILT.ano||anosDisponiveis()[0]||new Date().getFullYear()), cli=FILT.cliente||'';
+  const ano=+(FILT.ano||anoRealPadrao()||new Date().getFullYear()), cli=FILT.cliente||'';
   const g={}, ordem=[];
   AGFA_LANC.forEach(l=>{ if(l.ano!==ano||(cli&&l.cliente!==cli)) return;
     const k=l.cliente+'||'+l.servico+'||'+l.tipo; let o=g[k];
@@ -6399,7 +6461,7 @@ function renderExecAgfaVar(){
   try{
     if(!paginaPermitida('forn')){ box.innerHTML=''; return; }
     execVarCss();
-    const ano=+(FILT.ano||anosDisponiveis()[0]||new Date().getFullYear());
+    const ano=+(FILT.ano||anoRealPadrao()||new Date().getFullYear());
     const mesesCom=[...new Set(ROWS.filter(r=>r.ano===ano&&r.custoTotal>0).map(r=>r.mesNum))].sort((a,b)=>a-b);
     if(!mesesCom.length){ box.innerHTML=''; return; }
     let mes=FILT.mes?MESES.indexOf(FILT.mes)+1:0;
@@ -7213,7 +7275,7 @@ function renderResumoRat(){
     if(!melhorAno){ const vigente=mesVigenteGeral(); if(vigente){ melhorAno=String(vigente.ano); melhorMes=vigente.mesNum; } }
     if(melhorAno && anos.includes(melhorAno)){ selAno.value=melhorAno; selMes.value=MESES[melhorMes-1]; }
   }
-  const ano=parseInt(selAno.value)||parseInt(anosDisponiveis()[0]||'2026');
+  const ano=parseInt(selAno.value)||parseInt(anoRealPadrao()||'2026');
   const mesTxt=selMes.value||MESES[0];
   const mesNum=MESES.indexOf(mesTxt)+1;
 
@@ -9432,7 +9494,7 @@ function alertasExtras(bloco,linha){
 function insExtras(){
   const box=document.getElementById('insExtras'); if(!box) return;
   try{
-    const ano=String(FILT.ano||anosDisponiveis()[0]);
+    const ano=String(FILT.ano||anoRealPadrao());
     const rowsAno=ROWS.filter(r=>String(r.ano)===ano);
     const t=totals(rowsAno);
     let mUlt=0; rowsAno.forEach(r=>{ if(r.segmento==='CLIENTE'&&r.natureza==='RECEITA'&&r.rb>0) mUlt=Math.max(mUlt,r.mesNum); });
@@ -9658,7 +9720,7 @@ function oxToggle(){ _oxAberto=!_oxAberto; renderExecOrigem(); }
 function renderExecOrigem(){
   const box=document.getElementById('execOrigem'); if(!box) return;
   try{
-    const ano=+(FILT.ano||anosDisponiveis()[0]);
+    const ano=+(FILT.ano||anoRealPadrao());
     const base=(BASE_ORIG||[]).filter(r=>r.ano===ano), atual=ROWS.filter(r=>r.ano===ano);
     const tb=totals(base), ta=totals(atual);
     const agr=rows=>{ const m={}; rows.forEach(r=>{ const k=r.mesNum+'|'+r.cliente+'|'+r.natureza; const o=m[k]||(m[k]={mes:r.mesNum,cli:r.cliente,rb:0,c:0}); o.rb+=r.rb||0; o.c+=r.custoTotal||0; }); return m; };
@@ -10736,7 +10798,7 @@ function renderForn(){
   // ---- KPIs ----
   {
     // Custo do mês: se há filtro de mês usa esse, senão pega mês mais recente do ano filtrado
-    const anoFilt=FILT.ano||String(anosDisponiveis()[0]||new Date().getFullYear());
+    const anoFilt=FILT.ano||String(anoRealPadrao()||new Date().getFullYear());
     let mesFilt=FILT.mes;
     if(!mesFilt){
       const _hoje=new Date();
@@ -10850,7 +10912,7 @@ function fornEvolModo(m){ _fornEvolModo=m; document.querySelectorAll('#segFornEv
 function renderFornEvol(){
   const el=document.getElementById('chartFornEvol'); if(!el) return;
   try{
-    const ano=+(FILT.ano||anosDisponiveis()[0]); const semAgfa=_fornEvolModo==='semagfa';
+    const ano=+(FILT.ano||anoRealPadrao()); const semAgfa=_fornEvolModo==='semagfa';
     const m={}; let ult=0;
     for(const r of ROWS){ if(r.ano!==ano||!r.sup) continue;
       for(const [sRaw,v] of Object.entries(r.sup)){ if(!v) continue;
@@ -11314,7 +11376,7 @@ function renderAgfa(){
       ? `<div class="banner" style="background:#FDEEEE;border-color:#F0C9C9;color:#8A2E2E;margin-bottom:14px"><span>&#9888;</span><div><b>${AGFA_ORFAOS.length} lançamento(s) de custo AGFA sem faturamento correspondente</b> naquele cliente/ano/mês — esse custo NÃO está entrando no Custo Total geral (Visão Executiva, DRE, etc.) porque não há linha de faturamento pra aplicar. Lance o faturamento na aba Lançamentos antes, ou revise o cliente/período informado: ${AGFA_ORFAOS.map(esc).join(', ')}</div></div>`
       : '';
   }
-  const anoSel=parseInt(FILT.ano)||+(anosDisponiveis()[0]||2026);
+  const anoSel=parseInt(FILT.ano)||+(anoRealPadrao()||2026);
   const _cliAg=FILT.cliente||'';
   const doAnoTodos=AGFA_LANC.filter(l=>l.ano===anoSel);
   const doAno=_cliAg?doAnoTodos.filter(l=>l.cliente===_cliAg):doAnoTodos;
@@ -12422,7 +12484,7 @@ function renderEquinixCategoriaTable(linhas){
 function renderEquinix(){
   try{ rebuildRows(); }catch(e){} // lançamentos Equinix alimentam o custo de todas as abas (Executiva, DRE, Fornecedores…)
   buildEquinixForm();
-  const anoSel=+(FILT.ano||anosDisponiveis()[0]||new Date().getFullYear());
+  const anoSel=+(FILT.ano||anoRealPadrao()||new Date().getFullYear());
   // Filtro Mês do topo: se escolhido, a aba inteira (KPIs, rateio, comparativos) passa a mostrar esse mês;
   // sem filtro, continua no último mês com lançamento (comportamento anterior).
   const _mesFiltEq=FILT.mes?MESES.indexOf(FILT.mes)+1:0;
@@ -13659,7 +13721,7 @@ function removerDespesaLanc(ano,mesNum){ if(!canEdit()) return;
   DESPESAS_LANC=DESPESAS_LANC.filter(d=>!(d.ano===ano&&d.mesNum===mesNum));
   rebuildRows(); persist(); buildNav(); renderDespesas();
 }
-function renderDados(){ try{ renderDadosExtras(); }catch(e){} return _renderDadosBase(); }
+function renderDados(){ try{ renderDadosExtras(); }catch(e){} try{ renderAnoNovoCard(); }catch(e){} return _renderDadosBase(); }
 function _renderDadosBase(){
   const lbl=document.getElementById('baseGeradaEmLabel');
   if(lbl){
@@ -15788,7 +15850,7 @@ try{
 loadState();
 limparSeedsLegado(); rebuildRows();
 
-FILT.ano=anosDisponiveis()[0]||FILT.ano; // ano padrão = mais recente disponível na base carregada, não fixo
+FILT.ano=anoRealPadrao()||FILT.ano; // ano padrão = mais recente disponível na base carregada, não fixo
 FILT_BY_PAGE[curPage]=FILT; // registra o filtro inicial (Visão Executiva) no mapa por página
 buildFilters(); buildNav(); // render() é chamado por aplicarSessao() logo abaixo
 // Atalhos de teclado: Alt+1..9 navegam pelas abas principais
