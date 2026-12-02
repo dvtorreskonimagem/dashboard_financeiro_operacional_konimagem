@@ -4711,12 +4711,16 @@ function criarAnoNovo(){
   const Y=anoCriarProximo();
   if(!confirm('Criar o ano '+Y+'?\n\nSão geradas linhas-modelo (sem valores) para os 12 meses, baseadas nos contratos ativos de dezembro/'+(Y-1)+'. Os dados realizados NÃO são alterados. Dá para desfazer depois.')) return;
   if(!ANOS_CRIADOS.includes(Y)) ANOS_CRIADOS.push(Y);
-  rebuildRows(); persist(); try{ buildFilters(); }catch(e){} try{ render(); }catch(e){} renderAnoNovoCard();
+  rebuildRows(); persist(); try{ buildFilters(); atualizaSelectsAno(); }catch(e){} try{ render(); }catch(e){} renderAnoNovoCard();
 }
 function removerAnoCriado(Y){
   if(!confirm('Remover o ano '+Y+' criado?\n\nSó as linhas-modelo vazias somem. Lançamentos que você já fez em '+Y+' continuam salvos.')) return;
   ANOS_CRIADOS=ANOS_CRIADOS.filter(a=>+a!==+Y);
-  rebuildRows(); persist(); try{ if(String(FILT.ano)===String(Y)) FILT.ano=anoRealPadrao(); buildFilters(); render(); }catch(e){} renderAnoNovoCard();
+  rebuildRows(); persist(); try{ if(String(FILT.ano)===String(Y)) FILT.ano=anoRealPadrao(); buildFilters(); atualizaSelectsAno(); render(); }catch(e){} renderAnoNovoCard();
+}
+function atualizaSelectsAno(){ // selects de ano montados só uma vez na abertura (Faturamento, Franquia, Checklist)
+  ['l_ano','fr_ano','chkAno'].forEach(id=>{ const el=document.getElementById(id); if(!el) return; const v=el.value;
+    el.innerHTML=anosDisponiveis().map(a=>`<option${a===v?' selected':''}>${a}</option>`).join(''); if(![...el.options].some(o=>o.value===v)&&el.options.length) el.selectedIndex=0; });
 }
 function renderAnoNovoCard(){
   const el=document.getElementById('anoNovoCard'); if(!el) return;
