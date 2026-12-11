@@ -6207,7 +6207,100 @@ function franqCiclosCli(cliente){
   // último mês (em qualquer dos dois ciclos) que já tem volumetria
   let ult=null, pen=null;
   [anterior,atual].forEach(c=>c.meses.forEach(m=>{ if(m.vol!=null){ pen=ult; ult=m; } }));
-  return {cliente,mi,franq:atual.franq,atual,anterior,ultMes:ult,penMes:pen};
+  return {cliente,mi,franq:atual.franq,atual,anterior,ultMes:ult,penMes:pen,ciclo:mk};
+}
+
+/* ===== Resumo do cliente em PDF (botão na Ficha do cliente) =====
+   Gera uma página A4 objetiva: dados do contrato, faturamento (valor mensal, 12 meses, ano, parcelas
+   restantes, evolução do valor), reajuste e franquia de exames por vigência. Sem custos/margem.
+   Abre numa nova aba já com a tela de impressão ("Salvar como PDF"). */
+function resumoClienteAbrir(nome){
+  try{
+    const brl=(v,d)=>{ d=d==null?2:d; return 'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}); };
+    const num=v=>Math.round(+v||0).toLocaleString('pt-BR');
+    const pc=(v,d)=>(v*100).toLocaleString('pt-BR',{minimumFractionDigits:d==null?1:d,maximumFractionDigits:d==null?1:d})+'%';
+    const NM=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'], NMF=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const mA=(a,m)=>NM[m-1]+'/'+a;
+    const verFin=paginaPermitida('forn');
+    const todas=ROWS.filter(r=>r.cliente===nome&&r.natureza==='RECEITA'&&r.segmento==='CLIENTE');
+    const real=todas.filter(r=>r.rb>0&&r.nf&&!/^[0,\s]+$/.test(String(r.nf))).sort(sortCrono);
+    if(!real.length){ alert('Este cliente ainda não tem faturamento lançado para gerar o resumo.'); return; }
+    const last=real[real.length-1], info=todas.slice().sort(sortCrono).slice(-1)[0]||last;
+    const parc=last.parcela||0, prazo=last.prazo||0, rest=prazo>0?Math.max(0,prazo-parc):null;
+    let fimTxt='—', restTxt='—';
+    if(rest!=null){ const i0=last.ano*12+last.mesNum-1; const ini=i0+1, fim=i0+rest;
+      if(rest>0){ fimTxt=mA(Math.floor(fim/12),fim%12+1); restTxt=rest+' ('+mA(Math.floor(ini/12),ini%12+1)+' a '+fimTxt+')'; } else restTxt='0 (contrato no último mês)'; }
+    const rj=REAJUSTE_CONFIG[nome]; const reajTxt=rj&&rj.mes?('mês de '+NMF[rj.mes-1]+(rj.ano?' de '+rj.ano:'')):'—';
+    const s12=real.slice(-12), sum=(L,k)=>L.reduce((t,r)=>t+(r[k]||0),0);
+    const anoL=real.filter(r=>r.ano===last.ano);
+    // evolução do valor mensal
+    const ev=[]; real.forEach(r=>{ const p=ev[ev.length-1]; if(!p||Math.abs(r.rb-p.v)>p.v*0.003) ev.push({a:r.ano,m:r.mesNum,v:r.rb}); });
+    const variavel=ev.filter(e=>e.a*12+e.m>last.ano*12+last.mesNum-12).length>4;
+    let evHtml='';
+    if(variavel){
+      evHtml='<table style="margin-top:10px"><tr><th>Últimos meses (valor variável)</th><th>NF</th><th>Bruto</th><th>Líquido</th></tr>'+
+        real.slice(-6).map(r=>'<tr><td>'+mA(r.ano,r.mesNum)+'</td><td>'+esc(r.nf)+'</td><td>'+brl(r.rb)+'</td><td>'+brl(r.rl)+'</td></tr>').join('')+'</table>';
+    } else {
+      const ult=ev.length>5?[ev[0]].concat(ev.slice(-4)):ev;
+      evHtml='<table style="margin-top:10px"><tr><th>Evolução do valor mensal (bruto)</th><th>A partir de</th><th>Valor mensal</th><th>Variação</th></tr>'+
+        ult.map((e,i)=>{ const ant=ev[ev.indexOf(e)-1]; const isFirst=!ant, isLast=i===ult.length-1&&!isFirst;
+          return '<tr><td>'+(isFirst?'Valor inicial (início do histórico)':(isLast?'Valor atual':'Alteração'))+'</td><td>'+mA(e.a,e.m)+'</td><td>'+(isLast?'<b>'+brl(e.v)+'</b>':brl(e.v))+'</td><td>'+(ant?((e.v/ant.v-1>=0?'+':'')+((e.v/ant.v-1)*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'):'—')+'</td></tr>'; }).join('')+'</table>';
+    }
+    // franquia
+    let frHtml='', chHtml='';
+    const cc=franqCiclosCli(nome);
+    if(cc){
+      const kA=cc.atual.k, cics=[cc.ciclo(kA-2),cc.ciclo(kA-1),cc.atual].filter((c,i)=>i===2||!c.vazio);
+      const val=verFin?+(FRANQ_VEX[nome]||0):0;
+      frHtml='<h2>Franquia de exames · vigência '+NM[cc.mi-1]+' → '+NM[(cc.mi+10)%12]+'</h2><table><tr><th>Vigência</th><th>Franquia</th><th>Exames realizados</th><th>% da franquia</th><th>Resultado</th></tr>'+
+        cics.map(c=>{ const cor=c.exced>0?'ng':(c.pct>=0.8?'wa':'ok');
+          const tag=c.fechado?' <span class="mu">(fechada)</span>':' <span class="mu">(em andamento)</span>';
+          if(c.vazio) return '<tr class="t"><td>'+esc(c.periodo.replace(/→/,'→'))+tag+'</td><td>'+num(c.franq)+'</td><td colspan="3" style="text-align:left;font-weight:400;color:#5b6b82">sem lançamentos ainda</td></tr>';
+          const res=c.exced>0?('excedeu '+num(c.exced)+(val>0?' · '+brl(c.exced*val,0):'')):((c.fechado?'saldo de ':'saldo atual de ')+num(-c.exced));
+          return '<tr><td>'+esc(c.periodo)+tag+'</td><td>'+num(c.franq)+'</td><td>'+num(c.total)+'</td><td class="'+cor+'">'+pc(c.pct)+'</td><td class="'+cor+'">'+res+'</td></tr>'; }).join('')+'</table>';
+      const cg=!cc.atual.vazio?cc.atual:(!cc.anterior.vazio?cc.anterior:null);
+      if(cg){ const ms=cg.meses.filter(m=>m.vol!=null), mx=Math.max(...ms.map(m=>m.vol),1); let ac=0;
+        chHtml='<div style="margin-top:12px;font-size:10px;font-weight:600;color:#5b6b82;text-transform:uppercase;letter-spacing:.05em">Exames por mês na vigência '+esc(cg.periodo)+' <span style="font-weight:400;text-transform:none">(% = acumulado sobre a franquia de '+num(cg.franq)+')</span></div><div class="ch">'+
+          ms.map(m=>{ ac+=m.vol; return '<div class="b"><div class="bv">'+(m.vol>=1000?(m.vol/1000).toLocaleString('pt-BR',{maximumFractionDigits:0})+'k':m.vol)+'</div><div class="bar" style="height:'+Math.max(3,Math.round(m.vol/mx*100))+'px"></div><div class="bl">'+m.label+'</div><div class="ba">'+Math.round(ac/cg.franq*100)+'%</div></div>'; }).join('')+'</div><div style="height:38px"></div>'+
+          '<div class="note" style="margin-top:0">Média da vigência: '+num(cg.total/ms.length)+' exames/mês nos '+ms.length+' meses lançados · pico em '+esc(ms.reduce((a,b)=>b.vol>a.vol?b:a).label)+' ('+num(mx)+').</div>'; }
+    }
+    const kp=(cls,l,v,d)=>'<div class="k '+cls+'"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>';
+    const tipo=(contractAggCached().find(x=>x.cliente===nome)||{}).tipo||info.tipo||'';
+    const hoje=new Date().toLocaleDateString('pt-BR');
+    const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Resumo ${esc(nome)}</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI","Liberation Sans",Arial,sans-serif;color:#1b2a41;font-size:11.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{padding:30px 38px 22px}.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f2a4a;padding-bottom:12px}
+.hd h1{margin:0;font-size:25px;color:#0f2a4a;letter-spacing:-.3px}.hd .s{color:#5b6b82;font-size:11.5px;margin-top:3px}.hd .r{text-align:right;color:#5b6b82;font-size:10.5px;line-height:1.5}
+h2{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#0f2a4a;margin:20px 0 8px;display:flex;align-items:center;gap:8px}h2:after{content:"";flex:1;height:1px;background:#d9e0ea}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.k{border:1px solid #d9e0ea;border-radius:9px;padding:10px 12px;background:#f7f9fc}
+.k .l{font-size:9.5px;color:#5b6b82;letter-spacing:.06em;text-transform:uppercase;font-weight:600}.k .v{font-size:19px;font-weight:700;color:#0f2a4a;margin-top:3px}.k .d{font-size:10px;color:#5b6b82;margin-top:2px}
+.k.hl{background:#0f2a4a;border-color:#0f2a4a}.k.hl .l,.k.hl .d{color:#b9c7dc}.k.hl .v{color:#fff}
+.id{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px}.id div{font-size:11px}.id b{display:block;font-size:9.5px;color:#5b6b82;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+table{width:100%;border-collapse:collapse}th{text-align:right;font-size:9.5px;color:#5b6b82;text-transform:uppercase;letter-spacing:.05em;padding:5px 8px;border-bottom:1.5px solid #0f2a4a;font-weight:600}th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid #e6ebf2}tr.t td{font-weight:700;border-bottom:none;background:#f7f9fc}.mu{font-weight:400;color:#5b6b82}
+.ok{color:#14803c;font-weight:600}.wa{color:#b45309;font-weight:600}.ng{color:#b91c1c;font-weight:600}
+.ch{display:flex;align-items:flex-end;gap:5px;height:158px;border-bottom:1px solid #0f2a4a;padding-top:6px}.b{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.bar{background:#2f6fb3;border-radius:3px 3px 0 0}.bv{font-size:8.5px;margin-bottom:2px}.bl{position:absolute;bottom:-30px;left:0;right:0;font-size:8.5px;color:#5b6b82}.ba{position:absolute;bottom:-18px;left:0;right:0;font-size:8.5px;font-weight:700;color:#0f2a4a}
+.note{font-size:9.5px;color:#5b6b82;margin-top:6px;line-height:1.45}.ft{margin-top:14px;border-top:1px solid #d9e0ea;padding-top:7px;font-size:9px;color:#7a889c;display:flex;justify-content:space-between}
+</style></head><body><div class="pg">
+<div class="hd"><div><h1>${esc(nome)}</h1><div class="s">Resumo do contrato · Faturamento${cc?', franquia de exames':''} e parcelas</div></div>
+<div class="r">KONIMAGEM${last.contrato?' · Contrato '+esc(last.contrato):''}<br>Posição em ${mA(last.ano,last.mesNum)} (último faturamento lançado)</div></div>
+<h2>Dados do contrato</h2>
+<div class="id"><div><b>Serviço</b>${esc((last.obs||'').match(/SERVIÇO ([^-]+)/i)?(last.obs.match(/SERVIÇO ([^-]+)/i)[1].trim()):'—')}${tipo?' (tipo '+esc(tipo)+')':''}</div><div><b>Cliente</b>${esc(nome)}${info.cidadeuf?' · '+esc(info.cidadeuf):''}</div><div><b>CNPJ</b>${esc(info.cnpj||'—')}</div>
+<div><b>Parcela atual</b>${prazo?parc+' de '+prazo:'—'} (${mA(last.ano,last.mesNum)})</div><div><b>Parcelas restantes</b>${restTxt}</div><div><b>Reajuste anual</b>${reajTxt}</div></div>
+<h2>Faturamento</h2><div class="kp">
+${kp('hl','Valor mensal atual',brl(last.rb,0),'bruto · líquido '+brl(last.rl))}
+${kp('','Últimos '+s12.length+' meses',brl(sum(s12,'rb'),0),'bruto · líquido '+brl(sum(s12,'rl'),0)+' · '+mA(s12[0].ano,s12[0].mesNum)+' a '+mA(last.ano,last.mesNum))}
+${kp('','Faturado em '+last.ano,brl(sum(anoL,'rb'),0),'bruto, '+anoL.length+' mês(es) · líquido '+brl(sum(anoL,'rl'),0))}
+${rest!=null?kp('','Parcelas restantes',brl(rest*last.rb,0),rest+' × valor atual, bruto, sem reajuste'):kp('','Parcelas restantes','—','prazo não informado')}
+</div>${evHtml}
+<div class="note">Valores brutos, antes dos impostos. Líquido = após impostos efetivos.</div>
+${frHtml}${chHtml}
+<div class="ft"><span>KONIMAGEM Serviços e Soluções · Dashboard Financeiro e Operacional TI</span><span>Gerado em ${hoje}</span></div>
+</div><script>window.onload=function(){setTimeout(function(){window.print();},400);}<`+`/script></body></html>`;
+    const w=window.open('','_blank'); if(!w){ alert('Permita pop-ups para gerar o PDF.'); return; }
+    w.document.write(html); w.document.close();
+  }catch(e){ console.error(e); alert('Não consegui gerar o resumo: '+(e&&e.message?e.message:e)); }
 }
 function franqVigencias(fr){ const o={}; fr.forEach(f=>{ o[f.cliente]=franqCiclosCli(f.cliente); }); return o; }
 function franqSetVig(v){ FRANQ_VIG=v; renderFranq(); }
@@ -7830,7 +7923,7 @@ function fichaCliente(nome,anoSel,mesSel){
     const pct=c.prazo>0?Math.min(100,Math.round((c.parcela||0)/c.prazo*100)):0;
     const reaj=c.reaj?(()=>{const m=String(c.reaj).match(/(\d{4})-(\d{2})/); return m?m[2]+'/'+m[1]:esc(c.reaj);})():'—';
     const st=(l,v)=>'<div class="fc-st"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>';
-    let h='<div class="fc-head"><div class="fc-av" style="background:'+tc+'">'+esc(ini)+'</div><div><div style="font-size:16px;font-weight:800;color:var(--ink)">'+esc(nome)+'<span class="fc-pill" style="background:'+tc+'">'+esc(tipo)+'</span><span class="fc-pill" style="background:'+cor+'">'+esc(c.status||'—')+'</span></div><div class="fc-sub">'+esc(info.cnpj||'')+(info.cidadeuf?' · '+esc(info.cidadeuf):'')+(info.respCom?' · Resp.: '+esc(info.respCom):'')+'</div></div></div>';
+    let h='<div class="fc-head"><div class="fc-av" style="background:'+tc+'">'+esc(ini)+'</div><div><div style="font-size:16px;font-weight:800;color:var(--ink)">'+esc(nome)+'<span class="fc-pill" style="background:'+tc+'">'+esc(tipo)+'</span><span class="fc-pill" style="background:'+cor+'">'+esc(c.status||'—')+'</span></div><div class="fc-sub">'+esc(info.cnpj||'')+(info.cidadeuf?' · '+esc(info.cidadeuf):'')+(info.respCom?' · Resp.: '+esc(info.respCom):'')+'</div></div><div style="margin-left:auto;align-self:flex-start" data-html2canvas-ignore="true"><button class="mini-btn" data-n="'+esc(nome)+'" onclick="resumoClienteAbrir(this.dataset.n)" title="Gera um resumo em PDF (contrato, faturamento, parcelas e franquia)">📄 Resumo PDF</button></div></div>';
     h+='<div class="fc-sec">Contrato</div><div class="fc-grid">'+st('Contrato',esc(c.contrato||'—'))+st('Parcela',(c.parcela||'–')+' / '+(c.prazo||'–'))+st('Restantes',c.rest!=null?c.rest:'—')+st('Reajuste',reaj)+st('Cliente desde',desde)+st('Tempo de relação',anos)+'</div>';
     if(c.prazo>0) h+='<div class="fc-prog"><i style="width:'+pct+'%;background:'+cor+'"></i></div><div class="fc-sub">'+pct+'% do prazo percorrido</div>';
     try{ const f=franqAgg(ROWS.filter(r=>r.cliente===nome&&r.ano===anoRef)).find(x=>x.cliente===nome);
